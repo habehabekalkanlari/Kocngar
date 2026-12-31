@@ -1,2 +1,8 @@
 version: 1
 agents: [cairn]
+# Synthetic behavior hypothesis; independent of the agent name.
+sequences:
+  - name: rapid_auth_iteration
+    signals: [auth_sequence, auth_failures]
+    seconds: 15
+    weight: 12

@@ -86,13 +86,16 @@ func TestCampaign(t *testing.T) {
 	s, origin := setup(t)
 	var ev report.Event
 	s.Add = func(e report.Event) { ev = e }
-	for _, p := range []string{"/robots.txt", "/sitemap.xml", "/openapi.json"} {
-		hit(s, p, "ARTEX")
-	}
+	hit(s, "/robots.txt", "ARTEX")
+	hit(s, "/sitemap.xml", "ARTEX")
+	challenge := hit(s, "/openapi.json", "ARTEX")
 	if ev.State != "challenge" {
 		t.Fatal(ev)
 	}
-	hit(s, "/.git/HEAD", "second worker")
+	changed := httptest.NewRequest("GET", "/.git/HEAD", nil)
+	changed.Header.Set("User-Agent", "second worker")
+	changed.AddCookie(challenge.Result().Cookies()[0])
+	s.ServeHTTP(httptest.NewRecorder(), changed)
 	if !ev.Start || !slices.Contains(ev.Signals, "mutation") {
 		t.Fatal(ev)
 	}
@@ -119,6 +122,44 @@ func TestCampaign(t *testing.T) {
 	r.AddCookie(w.Result().Cookies()[0])
 	s.ServeHTTP(httptest.NewRecorder(), r)
 	if ev.Step != 3 {
+		t.Fatal(ev)
+	}
+}
+func TestAnonymousBehaviorAndSharedIP(t *testing.T) {
+	s, _ := setup(t)
+	var ev report.Event
+	s.Add = func(e report.Event) { ev = e }
+	for _, p := range []string{"/robots.txt", "/sitemap.xml", "/api/openapi.json", "/.git/HEAD"} {
+		hit(s, p, "Browser A")
+	}
+	if !ev.Start || !slices.Contains(ev.Signals, "discovery_then_exposure") {
+		t.Fatal(ev)
+	}
+	hit(s, "/admin", "Browser A")
+	for range 9 {
+		hit(s, "/api", "Browser A")
+	}
+	if ev.Status != 429 {
+		t.Fatal("expected retry after 11th step", ev)
+	}
+	if w := hit(s, "/admin", "Browser B"); w.Body.String() != "private-origin" || ev.Step != 0 {
+		t.Fatal("unrelated browser on shared IP was diverted", ev)
+	}
+}
+
+func TestAnonymousAuthSequence(t *testing.T) {
+	s, _ := setup(t)
+	var ev report.Event
+	s.Add = func(e report.Event) { ev = e }
+	for _, p := range []string{"/signup", "/reset", "/login"} {
+		hit(s, p, "Browser")
+	}
+	for range 6 {
+		r := httptest.NewRequest("POST", "/login", nil)
+		r.Header.Set("User-Agent", "Browser")
+		s.ServeHTTP(httptest.NewRecorder(), r)
+	}
+	if !ev.Start || !slices.Contains(ev.Signals, "rapid_auth_iteration") {
 		t.Fatal(ev)
 	}
 }

@@ -1,2 +1,8 @@
 version: 1
 agents: [artex]
+# Synthetic behavior hypothesis; independent of the agent name.
+sequences:
+  - name: discovery_then_exposure
+    signals: [recon, sensitive]
+    seconds: 8
+    weight: 18

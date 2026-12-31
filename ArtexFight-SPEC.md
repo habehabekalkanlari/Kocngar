@@ -42,7 +42,7 @@ Primary delivery is a single Docker container, then a standalone Go binary and f
 
 Combine peer IP, client characteristics, session continuity and recent behavior. Avoid attributing an attack from one name or address. A valid deployment-specific marker is a strong signal, not proof of identity. Correlate discovery bursts, sensitive paths, rapid authentication flows, repeated failures, changed parameters after errors, systematic numeric navigation, low asset/referrer diversity and fingerprint changes after friction. Support reviewed network ranges for hosting signals.
 
-Weights live in the signature packs. At defaults, observe below 40, challenge at 40, divert at 70 and apply maximum bounded friction at 90. Modes cap enforcement at observe, challenge or decoy. See [signal definitions](docs/detection.md). Named packs currently contain self-identification hints; stronger attribution requires independently validated, sanitized observations.
+Weights live in the signature packs. At defaults, observe below 40, challenge at 40, divert at 70 and apply maximum bounded friction at 90. Modes cap enforcement at observe, challenge or decoy. See [signal definitions](docs/detection.md). Named packs contain self-identification hints and timed behavior hypotheses; stronger attribution requires independently validated, sanitized observations.
 
 ## 5. Adaptive world
 

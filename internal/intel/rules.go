@@ -12,6 +12,15 @@ type Rules struct {
 	Version       int
 	Paths, Agents []string
 	Weights       map[string]int
+	Sequences     []Sequence
+}
+
+// Sequence matches existing behavioral signals, never raw request values.
+type Sequence struct {
+	Name    string
+	Signals []string
+	Seconds int
+	Weight  int
 }
 
 func Load(dir fs.FS) (Rules, error) {
@@ -41,6 +50,7 @@ func Load(dir fs.FS) (Rules, error) {
 		}
 		r.Paths = append(r.Paths, p.Paths...)
 		r.Agents = append(r.Agents, p.Agents...)
+		r.Sequences = append(r.Sequences, p.Sequences...)
 		for k, v := range p.Weights {
 			if _, ok := r.Weights[k]; ok || v < 0 || v > 100 {
 				return r, fmt.Errorf("invalid or repeated weight %s", k)
@@ -50,6 +60,21 @@ func Load(dir fs.FS) (Rules, error) {
 	}
 	if r.Weights["canary"] != 100 {
 		return r, fmt.Errorf("missing mandatory canary weight")
+	}
+	if len(r.Sequences) > 32 {
+		return r, fmt.Errorf("too many sequences")
+	}
+	names := map[string]bool{}
+	for _, seq := range r.Sequences {
+		if _, collision := r.Weights[seq.Name]; collision || names[seq.Name] || seq.Name == "" || len(seq.Name) > 48 || len(seq.Signals) < 2 || len(seq.Signals) > 6 || seq.Seconds < 1 || seq.Seconds > 30 || seq.Weight < 1 || seq.Weight > 100 {
+			return r, fmt.Errorf("invalid or repeated sequence %q", seq.Name)
+		}
+		names[seq.Name] = true
+		for _, signal := range seq.Signals {
+			if _, ok := r.Weights[signal]; !ok {
+				return r, fmt.Errorf("unknown signal %q", signal)
+			}
+		}
 	}
 	return r, nil
 }
