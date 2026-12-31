@@ -13,14 +13,16 @@ import (
 	"unicode/utf8"
 
 	"github.com/saenel/ArtexFight/internal/engine"
+	"github.com/saenel/ArtexFight/internal/games"
 )
 
 type View struct {
-	Twin     string `json:",omitempty"`
-	Revision int    `json:",omitempty"`
-	Busy     bool   `json:",omitempty"`
-	Profile  string `json:",omitempty"`
-	Epoch    int64  `json:",omitempty"`
+	Game     *games.Frame `json:",omitempty"`
+	Twin     string       `json:",omitempty"`
+	Revision int          `json:",omitempty"`
+	Busy     bool         `json:",omitempty"`
+	Profile  string       `json:",omitempty"`
+	Epoch    int64        `json:",omitempty"`
 	engine.Decision
 	Page       int
 	Post, Head bool
@@ -124,6 +126,11 @@ func statusNote(text string) string {
 	return " — " + text
 }
 
+// GameSeed derives a stable clue independently of expiring canary signatures.
+func GameSeed(key []byte, id string, level int) string {
+	return engine.Hash(key, fmt.Sprintf("vault:v1:%s:%d", id, level))
+}
+
 // Derive the deployment clock from recorded steps so replay needs no wall clock.
 func Render(key []byte, v View) Response {
 	if !campaignID.MatchString(v.ID) {
@@ -131,6 +138,11 @@ func Render(key []byte, v View) Response {
 	}
 	if v.Mutation != "" {
 		return shadow(key, v)
+	}
+	if f := v.Game; f != nil && !v.Busy {
+		payload := fmt.Sprintf("%s_vault_%d", v.ID, f.Level)
+		tag := "af_" + payload + "_" + markerSignature(key, payload, v.Epoch)
+		return Response{200, "application/json", games.Render(*f, GameSeed(key, v.ID, f.Level), tag)}
 	}
 	if v.Busy || v.Step%11 == 0 {
 		return Response{429, "application/json", `{"status":"maintenance","queue":"retry","retry_after":15}`}

@@ -39,6 +39,7 @@ jobs:
       - run: python3 tests/demo.py ./artexfight
       - run: python3 tests/defaults.py ./artexfight
       - run: python3 tests/recovery.py ./artexfight
+      - run: python3 tests/endless_recovery.py ./artexfight
       - run: python3 tests/brain_demo.py ./artexfight
       - run: docker compose config -q
       - name: Verify image starts and forwards to a private origin

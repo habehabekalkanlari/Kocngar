@@ -15,6 +15,7 @@ import (
 	"github.com/saenel/ArtexFight/internal/decoy"
 	"github.com/saenel/ArtexFight/internal/edge"
 	"github.com/saenel/ArtexFight/internal/engine"
+	"github.com/saenel/ArtexFight/internal/games"
 	"github.com/saenel/ArtexFight/internal/intel"
 	"github.com/saenel/ArtexFight/internal/inventory"
 	"github.com/saenel/ArtexFight/internal/llm"
@@ -52,6 +53,7 @@ type config struct {
 	Allowlist, Hosting                                        []netip.Prefix
 	Trusted                                                   []netip.Prefix `yaml:"trusted_proxies"`
 	Decoy                                                     struct {
+		Games   games.Config `yaml:"endless_games"`
 		Profile string
 		OpenAPI string `yaml:"openapi_file"`
 		Wait    int    `yaml:"campaign_wait_seconds"`
@@ -120,6 +122,7 @@ func main() {
 	}
 	c := config{Upstream: "http://localhost:3000", Listen: ":8080", Dashboard: "127.0.0.1:9090", Mode: "observe", Thresholds: engine.Thresholds{Challenge: 40, Decoy: 70, Burn: 90}}
 	c.Decoy.Max = 30
+	c.Decoy.Games = games.Defaults()
 	c.LLM = llm.Defaults()
 	if *path != "" {
 		b, err := os.ReadFile(*path)
@@ -202,6 +205,8 @@ func main() {
 		l.ResourceWarning()
 	}
 	shield := proxy.New(u, e)
+	check(c.Decoy.Games.Validate())
+	shield.Games = c.Decoy.Games
 	policy, err := originpolicy.New(c.OriginPolicy)
 	check(err)
 	if c.OriginPolicy.Enabled {
@@ -265,7 +270,7 @@ func main() {
 			}
 		}
 		ui := dashboard.New(l, key, func() any {
-			return map[string]any{"mode": c.Mode, "thresholds": t, "max_seconds": c.Decoy.Max, "signatures": rules.Revisions, "profile": shield.Profile, "weights": rules.Weights, "overflow": e.Pressure.Load(), "tarpit": shield.TarpitStats(), "edge": feedback.Stats(), "baseline": model.Stats(), "graph": graph.Stats(), "twin_routes": twinRoutes, "origin_policy": c.OriginPolicy.Enabled && c.Mode != "observe"}
+			return map[string]any{"mode": c.Mode, "thresholds": t, "max_seconds": c.Decoy.Max, "signatures": rules.Revisions, "profile": shield.Profile, "weights": rules.Weights, "overflow": e.Pressure.Load(), "tarpit": shield.TarpitStats(), "edge": feedback.Stats(), "baseline": model.Stats(), "graph": graph.Stats(), "twin_routes": twinRoutes, "origin_policy": c.OriginPolicy.Enabled && c.Mode != "observe", "endless_games": shield.Games.Enabled && c.Mode == "decoy"}
 		}, func(id string) any { return map[string]any{"local": graph.Related(id), "remote": graph.Remote(id)} })
 		servers = append(servers, serve(c.Dashboard, access.Protect(dashboard.WithBrain(ui, brain, access.Enabled()))))
 	}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"github.com/saenel/ArtexFight/internal/decoy"
 	"github.com/saenel/ArtexFight/internal/engine"
+	"github.com/saenel/ArtexFight/internal/games"
 	"github.com/saenel/ArtexFight/internal/intel"
 	"github.com/saenel/ArtexFight/internal/proxy"
 	"github.com/saenel/ArtexFight/internal/report"
@@ -197,7 +198,13 @@ func TestRecovery(t *testing.T) {
 	}
 }
 func TestLatency(t *testing.T) {
+	t.Run("default", func(t *testing.T) { testLatency(t, false) })
+	t.Run("endless", func(t *testing.T) { testLatency(t, true) })
+}
+func testLatency(t *testing.T, enabled bool) {
 	s, origin := setup(t)
+	s.Games = games.Defaults()
+	s.Games.Enabled = enabled
 	front := httptest.NewServer(s)
 	defer front.Close()
 	sample := func(target string) time.Duration {

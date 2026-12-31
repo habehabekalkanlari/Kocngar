@@ -78,7 +78,7 @@ func New(l *report.Log, key []byte, settings any, related ...func(string) any) h
 const ui = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ArtexFight / Watch</title>
 <style>body{background:#09141c;color:#def2ed;font:16px system-ui;margin:6vw}a,b{color:#51e7b1}article{padding:20px;border:1px solid #27404e;border-radius:12px;margin:12px 0;background:#10212c}h1{font-size:40px}small{color:#95b7c8}pre{white-space:pre-wrap}</style>
 <b>ARTEX / FIGHT</b> &nbsp; <small>LOCAL · LAST 7 DAYS</small><h1 id=total>Loading…</h1><p id=overview></p><a href=/report>Weekly report</a> · <a href=/settings>Settings</a> · <a href=/manage>Temporary exceptions</a><pre id=signals></pre>
-<p id="runtime"></p><p><span id="brain"></span> <button hidden id="disable">Disable LLM</button></p>
+<pre id="games" hidden></pre><p id="runtime"></p><p><span id="brain"></span> <button hidden id="disable">Disable LLM</button></p>
 <small>Counts cover listed campaigns, including requests before the first diversion. Origin counts routing decisions. Wait adds up across requests. Alert acknowledgments come from transports and do not confirm human receipt.</small><main></main>
 <script>
 const total=document.querySelector('#total'),overview=document.querySelector('#overview'),signals=document.querySelector('#signals')
@@ -103,6 +103,14 @@ function duration(ms){
 function details(t){
  return 'Sent to origin: '+t.Origin+' ('+t.AfterDetection+' after detection) · Canary hits: '+t.Canaries+' · Shadow writes: '+t.ShadowWrites+' · Combined wait: '+duration(t.WaitMS)
 }
+function gameDetails(g){
+ const labels=m=>Object.entries(m||{}).sort().map(([k,n])=>k+' '+n).join(', ')||'none'
+ const row=t=>t.Requests+' requests · '+t.Attempts+' attempts · '+t.Solved+' solved · Highest level '+t.MaxLevel+
+  ' · '+t.StrategyChanges+' tool-class changes · '+t.CanaryTouches+' canary touches · '+t.Hints+' hints'+
+  ' · First-to-last span: '+duration(t.SpanMS)+' · Summed wait: '+duration(t.WaitMS)+
+  '\nObserved tools: '+labels(t.Tools)+' · Outcomes: '+labels(t.Outcomes)+(t.Stops?' · Budget stops: '+labels(t.Stops):'')
+ return ['Endless Games: '+row(g),...Object.entries(g.ByKind).sort().map(([kind,t])=>kind+': '+row(t))].join('\n\n')
+}
 async function refresh(){
 budget().catch(()=>brain.textContent='Budget status unavailable')
 const cfg=await (await fetch('/settings')).json()
@@ -112,6 +120,9 @@ const res=await fetch('/weekly')
 if(!res.ok)throw Error()
 const s=await res.json()
 total.textContent=diversion(s.Overview)
+const games=document.querySelector('#games')
+games.hidden=!s.Overview.Games&&!cfg.endless_games
+games.textContent=s.Overview.Games?gameDetails(s.Overview.Games):'Endless Games: no activity recorded.'
 overview.textContent='Campaigns: '+Object.keys(s.Campaigns).length+' · '+details(s.Overview)+' ('+Number((s.WaitMS/3600000).toPrecision(4))+' request-hours)'
 signals.textContent='Dropped records or alerts since startup: '+s.Dropped+'\nSignals: '+(Object.entries(s.Signals).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>k+' '+v).join(' · ')||'none')
 const m=document.querySelector('main');m.replaceChildren()
@@ -123,6 +134,7 @@ if(t.Evidence)line('p','Recent risk evidence: '+t.Evidence.join(' · '))
 if(t.Cluster)line('p','Similar workflow group: '+t.Cluster+' (not identity)')
 line('h2',diversion(t))
 line('p',details(t))
+if(t.Games)line('pre',gameDetails(t.Games))
 if(t.FirstSignalToAlertAckMS!=null)line('p','First signal to alert transport acknowledgment: '+duration(t.FirstSignalToAlertAckMS))
 else if(t.AlertsConfigured)line('p','No alert transport acknowledgment recorded.')
 for(const p of ['report','timeline','related']){const link=document.createElement('a');link.href='/'+p+'?id='+encodeURIComponent(id);link.textContent=p+' ';a.append(link)}m.append(a)}

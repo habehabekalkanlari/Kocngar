@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/saenel/ArtexFight/internal/games"
 	"html"
 	"io"
 	"net/url"
@@ -64,6 +65,17 @@ func CheckIsolation(key []byte, forbidden ...string) error {
 		}
 	}
 	v.Twin = ""
+	for _, theme := range []string{"api", "admin", "cloud", "database"} {
+		for level := 1; level <= 7; level++ {
+			for _, outcome := range []string{"clue", "solved"} {
+				v.Game = &games.Frame{Theme: theme, Level: level, Outcome: outcome, Action: "read", Extra: true, Hint: true}
+				if err := checkResponse(Render(key, v), needles); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	v.Game = nil
 	v.ID, v.State, v.Signals = probe, probe, []string{probe}
 	v.FirstRoutes, v.Theme = []string{probe}, probe
 	for _, route := range []string{"repo", "admin", "approval", "backup", "config", "manifest", "history", "staging", "archive", "api", "docs", "other"} {

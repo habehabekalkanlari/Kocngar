@@ -40,7 +40,7 @@ In this six-request simulation, two requests reached the application, one got a 
 For Linux x86-64 containers, including Docker Desktop on Intel/AMD hosts. Run on a test machine with an app reachable on host port 3000. This command binds both ports to loopback for evaluation. No Git, compiler or account is needed.
 
 ```sh
-docker run -d --name artexfight --restart unless-stopped --add-host host.docker.internal:host-gateway -e UPSTREAM=http://host.docker.internal:3000 -e AF_DASHBOARD=:9090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:9090:9090 -v artexfight-data:/data ghcr.io/saenel/artexfight:v0.3.0-preview.1
+docker run -d --name artexfight --restart unless-stopped --add-host host.docker.internal:host-gateway -e UPSTREAM=http://host.docker.internal:3000 -e AF_DASHBOARD=:9090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:9090:9090 -v artexfight-data:/data ghcr.io/saenel/artexfight:v0.4.0-preview.1
 ```
 
 Open [your site through the shield](http://127.0.0.1:8080) and [the dashboard](http://127.0.0.1:9090). For the dashboard, sign in as `owner` with the password from `docker exec artexfight cat /data/dashboard.key`. Check `docker logs artexfight` if the site doesn't load. Stop and remove the test container with `docker rm -f artexfight`; the named data volume remains. Pick **one** installation method to avoid port conflicts.
@@ -172,6 +172,10 @@ trusted_proxies: []
 Once diverted, a session's POST, PUT, PATCH and DELETE requests receive synthetic verification, pending or failure responses. They cannot send mail, create accounts or charge a card. The dashboard counts shadow writes and shows score evidence, delay occupancy, overflow traffic and advisory anomalies. Configured alerts cover sensitive writes and capacity problems.
 
 Choose an optional `decoy.profile`: `wordpress`, `ecommerce`, `saas`, `rest`, `graphql`, `enterprise`, `cloud` or `custom`. For a [structural twin](docs/twin.md), set `decoy.openapi_file` to an authorized local OpenAPI JSON file. A matched read gets synthetic records shaped by its route category. Real examples, field values and internal route names never become decoy content.
+
+**[Endless Games](docs/endless-games.md)** · *Other honeypots wait. ArtexFight plays back, and the agent never wants to leave.*
+
+Set `decoy.endless_games.enabled: true` in an active decoy deployment to offer seven rotating quest families to already-diverted sessions. A local HTTP solver completed 21 levels without reaching the origin. The dashboard shows solves, retries, canary touches and elapsed time. Play is bounded by level, time, response and byte limits.
 
 The [origin policy](docs/origin-policy.md) adds optional API quotas, early challenges and a private prefix that requires a trusted edge authorization decision. It is off by default. Keep authorization and financial approvals in your application, including during failover. The dashboard's **related** link shows [campaign evidence](docs/correlation.md) without merging identities or blocking users by similarity. Cross-instance sharing is opt-in.
 

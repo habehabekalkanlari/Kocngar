@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"github.com/saenel/ArtexFight/internal/games"
 	"io"
 	"os"
 	"path/filepath"
@@ -21,6 +22,7 @@ const (
 
 // One record per client, regardless of how many identities share its session.
 type savedClient struct {
+	Game        *games.State            `json:"game,omitempty"`
 	Long        map[string]longProgress `json:"long,omitempty"`
 	ID          string                  `json:"i"`
 	Aliases     []string                `json:"a"`
@@ -64,6 +66,7 @@ func (c *client) snapshot(last time.Time, aliases []string, now time.Time) ([]by
 	defer c.mu.Unlock()
 	r := savedClient{ID: c.id, Aliases: aliases, Last: last, Memory: c.Memory}
 	r.Long = c.long
+	r.Game = c.game
 	if now.Sub(last) <= 15*time.Minute {
 		r.Window, r.Score, r.Started = c.window, c.score, c.started
 		r.Step, r.Writes, r.Theme = c.step, c.writes, c.theme
@@ -170,6 +173,7 @@ func (e *Engine) Restore(dir string) error {
 		}
 		c := &client{id: r.ID, last: r.Last, active: r.Last, Memory: r.Memory}
 		c.long = r.Long
+		c.game = r.Game
 		if age <= 15*time.Minute {
 			c.window, c.score, c.started = r.Window, r.Score, r.Started
 			c.step, c.writes, c.theme = r.Step, r.Writes, r.Theme

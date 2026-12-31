@@ -15,12 +15,14 @@ import (
 
 	"github.com/saenel/ArtexFight/internal/decoy"
 	"github.com/saenel/ArtexFight/internal/engine"
+	"github.com/saenel/ArtexFight/internal/games"
 	"github.com/saenel/ArtexFight/internal/outbound"
 	"github.com/saenel/ArtexFight/internal/owner"
 	"github.com/saenel/ArtexFight/internal/report"
 )
 
 type Shield struct {
+	Games        games.Config
 	Policy       func(engine.Decision, string, bool, time.Time) (int, string)
 	Twin         func(method, path string) (string, bool)
 	renderSlots  chan struct{}
@@ -325,10 +327,21 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 		ev.Verb, ev.WriteStep = method, d.Writes
 		ev.Mutation = mutation(r.URL.Path)
 	}
-	if s.Fiction != nil {
+	play := method == "GET" && s.Games.Enabled && s.Engine.Mode == "decoy"
+	if s.Fiction != nil && !play {
 		ev.Fiction = s.Fiction(d)
 	}
-	response := s.render(key, &ev)
+	var response decoy.Response
+	if play {
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		in := games.Input{Path: r.URL.Path, Agent: r.UserAgent(), Route: d.Route, Profile: s.Profile, Canary: strings.Contains(d.Source, "_vault_")}
+		if len(r.URL.RawQuery) <= 256 {
+			in.Answer = r.URL.Query().Get("answer")
+		}
+		response = s.render(key, &ev, in)
+	} else {
+		response = s.render(key, &ev)
+	}
 	if ev.Head {
 		response.Body = ""
 	}
@@ -345,7 +358,7 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 	}
 }
 
-func (s *Shield) render(key []byte, ev *report.Event) decoy.Response {
+func (s *Shield) render(key []byte, ev *report.Event, game ...games.Input) decoy.Response {
 	if s.renderSlots != nil && ev.Mutation == "" {
 		select {
 		case s.renderSlots <- struct{}{}:
@@ -355,6 +368,19 @@ func (s *Shield) render(key []byte, ev *report.Event) decoy.Response {
 			s.limits.shed++
 			s.limits.mu.Unlock()
 			ev.Busy = true
+		}
+	}
+	if len(game) > 0 && !ev.Busy {
+		ev.Game = &games.Frame{Outcome: "maintenance", Stop: "capacity"}
+		var response decoy.Response
+		if s.Engine.WithGame(ev.Decision, func(state *games.State) {
+			state.Play(s.Games, time.Now(), game[0], func(n int) string { return decoy.GameSeed(key, ev.ID, n) }, func(f *games.Frame) string {
+				ev.Game = f
+				response = decoy.Render(key, ev.View)
+				return response.Body
+			})
+		}) {
+			return response
 		}
 	}
 	return decoy.Render(key, ev.View)

@@ -4,6 +4,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"github.com/saenel/ArtexFight/internal/games"
 	"github.com/saenel/ArtexFight/internal/intel"
 	"net"
 	"net/http"
@@ -32,6 +33,7 @@ type Decision struct {
 	SignalAgeMS                     int64    `json:",omitempty"`
 }
 type client struct {
+	game     *games.State
 	order    uint64
 	long     map[string]longProgress
 	behavior behavior
@@ -534,6 +536,28 @@ func (e *Engine) byID(id string) *client {
 	e.mu.Unlock()
 	return c
 }
+
+// WithGame serializes only local state and rendering, never network I/O.
+func (e *Engine) WithGame(d Decision, play func(*games.State)) bool {
+	if e.Mode != "decoy" || d.Step == 0 {
+		return false
+	}
+	c := e.byID(d.ID)
+	if c == nil {
+		return false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.started {
+		return false
+	}
+	if c.game == nil {
+		c.game = new(games.State)
+	}
+	play(c.game)
+	return true
+}
+
 func (e *Engine) Feedback(id string, status int) {
 	e.Complete(Decision{ID: id}, status)
 }

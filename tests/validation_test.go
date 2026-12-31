@@ -11,12 +11,19 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/saenel/ArtexFight/internal/games"
 	"github.com/saenel/ArtexFight/internal/report"
 )
 
 // Controlled synthetic journeys, not an estimate of production prevalence.
 // Recall requires diversion; a challenge alone counts as normal-user friction.
 func TestValidation(t *testing.T) {
+	validateCampaigns(t, false)
+}
+func TestValidationEndless(t *testing.T) {
+	validateCampaigns(t, true)
+}
+func validateCampaigns(t *testing.T, enabled bool) {
 	var previous struct {
 		Preview                                            string
 		AttackTrials, NormalTrials, Followups, OriginCalls int
@@ -58,6 +65,8 @@ func TestValidation(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s, _ := setup(t)
+			s.Games = games.Defaults()
+			s.Games.Enabled = enabled
 			var event report.Event
 			s.Add = func(e report.Event) { event = e }
 			var calls, challenged, diverted, impacted, post, leaks int

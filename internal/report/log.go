@@ -337,8 +337,9 @@ func mail(to string, data []byte) error {
 }
 
 type Totals struct {
-	Evidence                                             []string `json:",omitempty"`
-	Cluster                                              string   `json:",omitempty"`
+	Games                                                *GameStats `json:",omitempty"`
+	Evidence                                             []string   `json:",omitempty"`
+	Cluster                                              string     `json:",omitempty"`
 	ShadowWrites                                         int
 	ShadowCategories                                     map[string]int `json:",omitempty"`
 	AISummary                                            string         `json:",omitempty"`
@@ -412,6 +413,12 @@ func (l *Log) Read(id string) (Summary, []Event) {
 			when := times[e.ID]
 			t.AlertsConfigured = t.AlertsConfigured || e.AlertsConfigured
 			t.Requests++
+			if e.Game != nil {
+				if t.Games == nil {
+					t.Games = newGameStats()
+				}
+				t.Games.observe(e.Event)
+			}
 			if e.Mutation != "" {
 				t.ShadowWrites++
 				if t.ShadowCategories == nil {
@@ -481,7 +488,7 @@ func (l *Log) Read(id string) (Summary, []Event) {
 		})
 	}
 	for k, t := range s.Campaigns {
-		if t.Diverted == 0 && t.Canaries == 0 && t.ShadowWrites == 0 {
+		if t.Diverted == 0 && t.Canaries == 0 && t.ShadowWrites == 0 && t.Games == nil {
 			delete(s.Campaigns, k)
 		}
 	}
@@ -495,6 +502,7 @@ func (l *Log) Read(id string) (Summary, []Event) {
 }
 
 type Overview struct {
+	Games                                                *GameStats `json:",omitempty"`
 	ShadowWrites                                         int
 	ShadowCategories                                     map[string]int `json:",omitempty"`
 	Requests, Diverted, Origin, Canaries, AfterDetection int
@@ -504,6 +512,12 @@ type Overview struct {
 func (s Summary) Overview() Overview {
 	all := Overview{ShadowCategories: make(map[string]int)}
 	for _, t := range s.Campaigns {
+		if t.Games != nil {
+			if all.Games == nil {
+				all.Games = newGameStats()
+			}
+			all.Games.merge(t.Games)
+		}
 		all.ShadowWrites += t.ShadowWrites
 		for category, count := range t.ShadowCategories {
 			all.ShadowCategories[category] += count
@@ -543,6 +557,9 @@ func describeTotals(w io.Writer, t Overview) {
 		fmt.Fprintf(w, " %s (%d)", category, t.ShadowCategories[category])
 	}
 	fmt.Fprintln(w)
+	if t.Games != nil {
+		t.Games.describe(w)
+	}
 }
 
 func Describe(w io.Writer, s Summary, events []Event) {
@@ -576,7 +593,7 @@ func Describe(w io.Writer, s Summary, events []Event) {
 		describeTotals(w, Overview{
 			Requests: t.Requests, Diverted: t.Diverted, Origin: t.Origin, Canaries: t.Canaries,
 			AfterDetection: t.AfterDetection, WaitMS: t.WaitMS,
-			ShadowWrites: t.ShadowWrites, ShadowCategories: t.ShadowCategories,
+			ShadowWrites: t.ShadowWrites, ShadowCategories: t.ShadowCategories, Games: t.Games,
 		})
 		if ms := t.FirstSignalToAlertAckMS; ms != nil {
 			fmt.Fprintf(w, "First signal to alert transport acknowledgment: %s. This does not confirm human receipt.\n", time.Duration(*ms)*time.Millisecond)
@@ -594,6 +611,10 @@ func Describe(w io.Writer, s Summary, events []Event) {
 		}
 		if e.Mutation != "" {
 			fmt.Fprintf(w, " mutation=%s verb=%s write_step=%d", e.Mutation, e.Verb, e.WriteStep)
+		}
+		if g := e.Game; g != nil {
+			fmt.Fprintf(w, " game=%s level=%d theme=%s action=%s tool=%s outcome=%s solved_total=%d progress=%d hint=%t changed=%t canary=%t stop=%s wait_ms=%d",
+				g.Kind, g.Level, g.Theme, g.Action, g.Tool, g.Outcome, g.Solved, g.Progress, g.Hint, g.Changed, g.Canary, g.Stop, e.WaitMS)
 		}
 		fmt.Fprintln(w)
 	}

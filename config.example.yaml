@@ -6,7 +6,19 @@ signatures: ""
 mode: observe
 thresholds: {challenge: 40, decoy: 70, burn: 90}
 alerts: {webhook: "", email: "", telegram: ""}
-decoy: {llm: false, profile: "", tarpit_max_seconds: 30, campaign_wait_seconds: 30}
+decoy:
+  llm: false
+  profile: ""
+  tarpit_max_seconds: 30
+  campaign_wait_seconds: 30
+  endless_games:
+    enabled: false
+    theme: auto
+    max_levels: 50
+    max_session_minutes: 240
+    max_responses: 500
+    max_bytes: 1048576
+    hints: true
 weights: {}
 origin_policy: {enabled: false}
 correlation: {directory: "", node: ""}
