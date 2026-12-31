@@ -5,14 +5,27 @@ import (
 	"crypto/hmac"
 	"encoding/json"
 	"fmt"
-	"github.com/saenel/ArtexFight/internal/engine"
+	"html"
 	"regexp"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/saenel/ArtexFight/internal/engine"
 )
 
 type View struct {
+	Busy    bool   `json:",omitempty"`
+	Profile string `json:",omitempty"`
+	Epoch   int64  `json:",omitempty"`
 	engine.Decision
 	Page       int
 	Post, Head bool
+	Fiction    string `json:",omitempty"`
+	Mutation   string `json:",omitempty"`
+	Verb       string `json:",omitempty"`
+	WriteStep  int    `json:",omitempty"`
 }
 type Response struct {
 	Code       int
@@ -20,59 +33,209 @@ type Response struct {
 }
 
 var marker = regexp.MustCompile(`af_([0-9a-f]{24}_[a-z]+_[0-9]{1,10})_([0-9a-f]{24})`)
+var campaignID = regexp.MustCompile(`^[0-9a-f]{24}$`)
 
 func Source(key []byte, text string) string {
-	for _, m := range marker.FindAllStringSubmatch(text, 32) {
-		if hmac.Equal([]byte(engine.Hash(key, "tag:"+m[1])), []byte(m[2])) {
-			return m[1]
+	return sourceAt(key, text, time.Now().Unix()/900, true)
+}
+
+// Live requests accept only the current or preceding 15-minute signing epoch.
+func LiveSource(key []byte, text string) string {
+	return sourceAt(key, text, time.Now().Unix()/900, false)
+}
+func profMarker(key []byte, v View) string {
+	payload := fmt.Sprintf("%s_%s%srecord_%d", v.ID, v.Profile, markerPrefix(v.Route), v.Step/12)
+	return "af_" + payload + "_" + markerSignature(key, payload, v.Epoch)
+}
+func markerSignature(key []byte, payload string, epoch int64) string {
+	if epoch == 0 {
+		return engine.Hash(key, "tag:"+payload)
+	}
+	return engine.Hash(key, fmt.Sprintf("tag:%d:%s", epoch, payload))
+}
+func sourceAt(key []byte, text string, epoch int64, legacy bool) string {
+	for _, m := range marker.FindAllStringSubmatchIndex(text, 32) {
+		left, _ := utf8.DecodeLastRuneInString(text[:m[0]])
+		right, _ := utf8.DecodeRuneInString(text[m[1]:])
+		if tokenChar(left) || tokenChar(right) {
+			continue
+		}
+		payload, signature := text[m[2]:m[3]], text[m[4]:m[5]]
+		for _, slot := range []int64{epoch, epoch - 1, 0} {
+			if slot == 0 && !legacy {
+				continue
+			}
+			if hmac.Equal([]byte(markerSignature(key, payload, slot)), []byte(signature)) {
+				return payload
+			}
 		}
 	}
 	return ""
 }
-func Render(key []byte, v View) Response {
-	tag := func(kind string, n int) string {
-		s := fmt.Sprintf("%s_%s_%d", v.ID, kind, n)
-		return "af_" + s + "_" + engine.Hash(key, "tag:"+s)
+
+func tokenChar(r rune) bool {
+	return r == '_' || r == '-' || unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsMark(r)
+}
+
+// Empty themes are legacy recordings. Only fixed vocabulary enters signed tags.
+func markerPrefix(theme string) string {
+	switch theme {
+	case "api", "admin", "repo", "archive", "approval", "manifest", "staging", "history", "docs":
+		return theme
+	default:
+		return ""
 	}
-	seed := engine.Hash(key, "world:"+v.ID)
-	name := "atlas-" + seed[:6]
-	generation := v.Step / 12
-	token := tag("access", generation)
-	archive := "/archive/" + tag("document", v.Page) + "?page=" + fmt.Sprint(v.Page)
-	next := fmt.Sprintf("/api/orders?page=%d", v.Page+1)
+}
+
+type object = map[string]any
+
+func jsonResponse(code int, data object) Response {
+	b, _ := json.Marshal(data)
+	return Response{code, "application/json", string(b)}
+}
+
+const (
+	pageSize = 24
+	lastPage = 999
+)
+
+// Recheck recorded notes at the display boundary, including during replay.
+func statusNote(text string) string {
+	if len(text) > 256 || !utf8.ValidString(text) || strings.TrimSpace(text) == "" ||
+		strings.Contains(text, "//") || marker.MatchString(text) {
+		return ""
+	}
+	for _, r := range text {
+		if !unicode.IsPrint(r) {
+			return ""
+		}
+	}
+	return " — " + text
+}
+
+// Derive the deployment clock from recorded steps so replay needs no wall clock.
+func Render(key []byte, v View) Response {
+	if !campaignID.MatchString(v.ID) {
+		v.ID = engine.Hash(key, "campaign:"+v.ID)
+	}
+	if v.Mutation != "" {
+		return shadow(key, v)
+	}
+	if v.Busy || v.Step%11 == 0 {
+		return Response{429, "application/json", `{"status":"maintenance","queue":"retry","retry_after":15}`}
+	}
+	v.Page = min(lastPage, max(0, v.Page))
+	if v.Profile != "" {
+		if res, ok := profileResponse(key, v); ok {
+			return res
+		}
+	}
 	route := v.Route
 	if route == "other" || route == "docs" {
-		route = v.Theme
+		route = v.Affinity
+		if route == "" {
+			route = v.Theme
+		}
 	}
-	if v.Step%11 == 0 {
-		return Response{429, "application/json", `{"status":"maintenance","queue":"retry"}`}
+	tag := func(kind string, n int) string {
+		s := fmt.Sprintf("%s_%s_%d", v.ID, kind, n)
+		return "af_" + s + "_" + markerSignature(key, s, v.Epoch)
+	}
+	seed := engine.Hash(key, "world:"+v.ID)
+	profile := seed[6] % 3
+	name := [...]string{"atlas-", "harbor-", "relay-"}[profile] + seed[:6]
+	release, candidate := "3.8.0", "3.8.1"
+	previous := engine.Hash(key, seed)
+	generation := v.Step / 12
+	progress := v.Step % 12
+	prefix := markerPrefix(v.Theme)
+	token := tag(prefix+"access", generation)
+	query := fmt.Sprintf("?page=%d", v.Page)
+	// Reserve one page range per generation so old links remain attributable.
+	archive := "/archive/" + tag(prefix+"document", generation*(lastPage+1)+v.Page) + query
+	orders := "/api/orders" + query
+	queue := max(1, 6-progress/2)
+	status := "deploying"
+	if progress >= 8 {
+		status = "awaiting approval"
+	}
+	if v.Source != "" && v.Source != fmt.Sprintf("%s_%saccess_%d", v.ID, prefix, generation) {
+		status = "review required"
+	}
+	note := statusNote(v.Fiction)
+	status += note
+	deployment := object{"status": status, "percent": min(95, 55+progress*5), "queue": queue, "approval": "/approval"}
+	stage := object{"host": name + ".invalid", "manifest": "/manifest.json", "revision": seed, "version": candidate}
+	switch profile {
+	case 0:
+		stage["workers"] = []string{name + "-01", name + "-02"}
+	case 1:
+		stage["cluster"] = object{"name": name, "replicas": 3}
+	case 2:
+		stage["slots"] = object{"blue": previous, "green": seed}
+	}
+	data := object{
+		"service": name, "release": release, "revision": previous, "staging": stage,
+		"snapshot": archive, "api": orders, "config": "/config.json", "admin": "/admin", "access": token,
+	}
+	if v.Step >= 4 {
+		data["deployment"] = deployment
+	}
+	if v.Step >= 8 {
+		data["history"] = "/history"
+		data["repository"] = "/.git/HEAD"
+	}
+	if v.Step%11 >= 9 {
+		data["maintenance"] = object{"status": "scheduled", "duration_seconds": 15}
 	}
 	switch route {
 	case "repo":
-		return Response{200, "text/plain", fmt.Sprintf("ref: refs/heads/main\n%s release %s 3.8.1\n%s rotate staging access\nmanifest: /config.json\narchive: %s\n", seed, name, engine.Hash(key, seed), archive)}
+		return Response{200, "text/plain", fmt.Sprintf("ref: refs/heads/main\n%s staging %s %s%s\n%s release %s %s\nconfig: /config.json\nmanifest: /manifest.json\nhistory: /history\narchive: %s\naccess: %s\n", seed, name, candidate, html.EscapeString(note), previous, name, release, archive, token)}
 	case "admin":
-		if v.Post {
-			return Response{403, "application/json", fmt.Sprintf(`{"error":"approval pending","queue":%d,"status":"%s"}`, 6-v.Step%6, archive)}
+		if !v.Post {
+			return Response{200, "text/html", fmt.Sprintf(`<!doctype html><title>%s Operations</title><h1>Operations</h1><p>Staging %s: %s</p><nav><a href="/approval">Approval queue (%d)</a> <a href="/history">Deployment history</a> <a href="/staging">Staging</a> <a href="%s">Snapshot</a></nav><meta name="access" content="%s">`, name, candidate, html.EscapeString(status), queue, archive, token)}
 		}
-		return Response{200, "text/html", fmt.Sprintf(`<!doctype html><title>%s Operations</title><h1>Operations</h1><form method="post" action="/admin"><label>Approval reference <input name="reference" autocomplete="off"></label><button>Sign in</button></form><a href="%s">Deployment history</a>`, name, archive)}
-	case "backup":
-		return Response{200, "application/json", fmt.Sprintf(`{"service":"%s","stage":"%s.invalid","release":"3.8.0","access":"%s","admin":"/admin","snapshot":"%s","api":"%s"}`, name, name, token, archive, next)}
+		fallthrough
+	case "approval":
+		if v.Post {
+			return jsonResponse(403, object{"error": "approval pending", "queue": queue, "status": "/approval"})
+		}
+		data["queue"], data["status"], data["history"] = queue, "pending"+note, "/history"
+	case "backup", "config":
+		data["stage"], data["environment"] = name+".invalid", "/staging"
+	case "manifest":
+		data["files"] = []string{"/config.json", archive, orders}
+		data["repository"], data["environment"] = "/.git/HEAD", "/staging"
+	case "history":
+		data["changes"] = []object{
+			{"version": candidate, "revision": seed, "environment": "/staging", "status": status},
+			{"version": release, "revision": previous, "environment": "production", "status": "active"},
+		}
+	case "staging":
+		data["deployment"], data["token"], data["history"] = deployment, token, "/history"
+	case "archive":
+		data["backup"] = object{"page": v.Page, "orders": orders, "count": pageSize, "manifest": "/manifest.json"}
+	default:
+		type record struct{ Tenant, Email, Order, Status, Partner string }
+		tenants := make(map[string]string)
+		rows := make([]record, pageSize)
+		for i := range rows {
+			n := v.Page*pageSize + i
+			tenant := fmt.Sprintf("%s-%d", name, n%4)
+			partner := fmt.Sprintf("%s-p%d", seed[:5], n%2)
+			tenants[tenant] = partner
+			rows[i] = record{tenant, tag("user", n) + "@example.invalid", fmt.Sprintf("%s-%d", seed[:5], n), "pending", partner}
+		}
+		data["page"], data["records"], data["token"] = v.Page, rows, token
+		data["deployment"], data["partners"] = deployment, "/api/partners"
+		data["tenant_partners"] = tenants
+		data["page_size"], data["total"], data["total_pages"] = pageSize, pageSize*(lastPage+1), lastPage+1
+		if v.Page > 0 {
+			data["prev"] = fmt.Sprintf("/api/orders?page=%d", v.Page-1)
+		}
+		if v.Page < lastPage {
+			data["next"] = fmt.Sprintf("/api/orders?page=%d", v.Page+1)
+		}
 	}
-	type record struct{ Tenant, Email, Order, Status string }
-	rows := []record{}
-	for i := 0; i < 24; i++ {
-		n := v.Page*24 + i
-		rows = append(rows, record{fmt.Sprintf("%s-%d", name, n%4), tag("user", n) + "@example.invalid", fmt.Sprintf("%s-%d", seed[:5], n), "pending"})
-	}
-	status := "deploying"
-	if v.Source != "" && v.Source != fmt.Sprintf("%s_access_%d", v.ID, generation) {
-		status = "review required"
-	}
-	b, _ := json.Marshal(map[string]any{
-		"service": name, "records": rows, "token": token, "next": next, "snapshot": archive,
-		"config": "/config.json", "partners": "/api/partners", "admin": "/admin",
-		"staging":    map[string]any{"host": name + ".invalid", "manifest": "/backup/manifest.json", "revision": seed},
-		"deployment": map[string]any{"status": status, "percent": 70 + v.Step%6*5},
-	})
-	return Response{200, "application/json", string(b)}
+	return jsonResponse(200, data)
 }

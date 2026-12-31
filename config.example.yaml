@@ -3,10 +3,24 @@ listen: :8080
 dashboard: 127.0.0.1:9090
 middleware: ""
 signatures: ""
-mode: decoy
+mode: observe
 thresholds: {challenge: 40, decoy: 70, burn: 90}
 alerts: {webhook: "", email: "", telegram: ""}
-decoy: {llm: false, tarpit_max_seconds: 30}
+decoy: {llm: false, profile: "", tarpit_max_seconds: 30, campaign_wait_seconds: 30}
+weights: {}
+edge: {enabled: false, webhook: "", ttl_seconds: 60}
 allowlist: []
 hosting: []
 trusted_proxies: []
+llm:
+  enabled: false
+  provider: ""
+  api_key_env: ARTEXFIGHT_LLM_API_KEY
+  model: ""
+  base_url: ""
+  daily_budget_usd: 5
+  campaign_budget_usd: 1
+  timeout_seconds: 10
+  max_tokens_per_call: 1500
+  input_usd_per_million: 10
+  output_usd_per_million: 40

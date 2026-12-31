@@ -12,7 +12,13 @@ services:
     environment:
       UPSTREAM: ${UPSTREAM:-${AF_UPSTREAM:-http://host.docker.internal:3000}}
       AF_DASHBOARD: ":9090"
+      AF_MODE: ${AF_MODE:-}
+      AF_CONFIG_SHA256: ${AF_CONFIG_SHA256:-}
+      ARTEXFIGHT_EDGE_TOKEN: ${ARTEXFIGHT_EDGE_TOKEN:-}
       AF_OWNER_KEY: ${AF_OWNER_KEY:-}
+      AF_PUBLIC_URL: ${AF_PUBLIC_URL:-}
+      AF_DASHBOARD_KEY: ${AF_DASHBOARD_KEY:-}
+      ARTEXFIGHT_LLM_API_KEY: ${ARTEXFIGHT_LLM_API_KEY:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
     command: ["-config", "/settings.yaml"]
     read_only: true

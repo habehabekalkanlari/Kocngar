@@ -1,7 +1,21 @@
 version: 1
+revision: 1.1.0
 agents: [sqlmap, nikto, nuclei, headlesschrome]
 paths: [/.env, /.git/, /wp-admin, /admin, /backup, /config., /.aws/, /dump.sql]
 weights:
+  # Neutral inputs for ordered sequences. No standalone points.
+  robots: 0
+  sitemap: 0
+  spec: 0
+  repository: 0
+  environment: 0
+  snapshot: 0
+  panel: 0
+  signup: 0
+  login: 0
+  reset: 0
+  error_edit: 0
+  auth_retry: 0
   sensitive: 28
   recon: 24
   auth_sequence: 26
@@ -14,3 +28,8 @@ weights:
   canary: 100
   exploration: 10
   hosting_auth: 8
+  route_jump: 12
+  burst_retry: 8
+  denied_walk: 20
+  parameter_jump: 18
+  cross_campaign_reuse: 5

@@ -1,0 +1,52 @@
+{
+  "source": "Synthetic, not recorded. Reserved addresses and invented form values only.",
+  "journeys": {
+    "browse-and-sign-up": [
+      {"method":"GET","path":"/","status":200},
+      {"method":"GET","path":"/assets/site.css?v=3","status":200,"from":"/"},
+      {"method":"GET","path":"/search?q=travel+bag","status":200,"from":"/"},
+      {"method":"GET","path":"/products/42","status":200,"from":"/search?q=travel+bag"},
+      {"method":"GET","path":"/signup","status":200,"from":"/products/42","set":"guest"},
+      {"method":"POST","path":"/signup","body":"email=buyer%40example.test&password=synthetic-only","from":"/signup","cookie":"guest","status":303,"location":"/welcome","set":"member"},
+      {"method":"GET","path":"/welcome","cookie":"member","status":200}
+    ],
+    "login-and-checkout": [
+      {"method":"GET","path":"/login","status":200,"set":"guest"},
+      {"method":"POST","path":"/login","from":"/login","body":"email=buyer%40example.test&password=typo","cookie":"guest","status":401},
+      {"method":"POST","path":"/login","from":"/login","body":"email=buyer%40example.test&password=synthetic-only","cookie":"guest","status":303,"location":"/account","set":"buyer"},
+      {"method":"GET","path":"/account","cookie":"buyer","status":200},
+      {"method":"GET","path":"/products/42","cookie":"buyer","from":"/account","status":200},
+      {"method":"POST","path":"/cart","cookie":"buyer","from":"/products/42","body":"sku=bag-42&quantity=2","status":303,"location":"/checkout"},
+      {"method":"GET","path":"/checkout","cookie":"buyer","status":200},
+      {"method":"POST","path":"/checkout","cookie":"buyer","from":"/checkout","body":"shipping=standard&payment=synthetic-token","status":303,"location":"/orders/123"},
+      {"method":"GET","path":"/orders/123","cookie":"buyer","status":200}
+    ],
+    "password-reset": [
+      {"method":"GET","path":"/login","status":200},
+      {"method":"GET","path":"/reset","from":"/login","status":200},
+      {"method":"POST","path":"/reset","from":"/reset","body":"email=buyer%40example.test","status":202},
+      {"method":"GET","path":"/reset/confirm?token=synthetic","status":200,"set":"reset"},
+      {"method":"POST","path":"/reset/confirm","cookie":"reset","body":"password=new-synthetic-only","status":303,"location":"/login","set":"guest"},
+      {"method":"GET","path":"/login","cookie":"guest","status":200}
+    ],
+    "docs-and-assets": [
+      {"method":"GET","path":"/docs/","status":200},
+      {"method":"GET","path":"/assets/docs.css","from":"/docs/","status":200},
+      {"method":"GET","path":"/assets/search.js","from":"/docs/","status":200},
+      {"method":"GET","path":"/assets/body.woff2","from":"/assets/docs.css","status":200},
+      {"method":"GET","path":"/docs/api","from":"/docs/","status":200},
+      {"method":"GET","path":"/openapi.json","from":"/docs/api","status":200},
+      {"method":"GET","path":"/docs/examples?page=2","from":"/docs/api","status":200}
+    ],
+    "shared-office": [
+      {"method":"GET","path":"/login","status":200},
+      {"method":"POST","path":"/login","from":"/login","body":"email=staff%40example.test&password=synthetic-only","status":303,"location":"/admin","set":"staff"},
+      {"method":"GET","path":"/admin","cookie":"staff","status":200},
+      {"client":"colleague","method":"GET","path":"/","status":200,"set":"visitor"},
+      {"method":"GET","path":"/admin/orders?page=1","from":"/admin","cookie":"staff","status":200},
+      {"client":"colleague","method":"GET","path":"/docs/","from":"/","cookie":"visitor","status":200},
+      {"method":"GET","path":"/admin/users/17","from":"/admin/orders?page=1","cookie":"staff","status":200},
+      {"method":"POST","path":"/admin/users/17","from":"/admin/users/17","cookie":"staff","body":"notifications=weekly","status":204}
+    ]
+  }
+}

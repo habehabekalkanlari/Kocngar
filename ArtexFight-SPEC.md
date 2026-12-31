@@ -48,7 +48,11 @@ Weights live in the signature packs. At defaults, observe below 40, challenge at
 
 Select content from the observed route family. Maintain a campaign-local project, synthetic revision history, configuration snapshots, denied admin workflow, tenants, users and orders. Cross-reference records through same-origin links. Model staging and release differences, rotating inert tokens, progress queues, maintenance windows and pagination. Keep a consistent identity within each world and different generated identifiers across campaigns.
 
-Adjust the theme as requests change. Keep delays cancellable and concurrency, page size and streaming duration bounded. Do not run client scripts or create external traffic. Record sufficient inputs and a keyed digest to verify the rendered response. See [replay limits](docs/decoys.md). An optional future model must be local, budget-capped and safe to disable; the preview uses templates only.
+Adjust the theme as requests change. Keep delays cancellable and concurrency, page size and streaming duration bounded. Do not run client scripts or contact visitors outside the inbound connection. Record sufficient inputs and a keyed digest to verify the rendered response. See [replay limits](docs/decoys.md).
+
+### Optional Defender Brain
+
+Templates remain the default and immediate fallback. Only after diversion may an explicitly configured provider process synthetic themes and anonymous signal totals. Jobs batch a restricted fictional note, a predicted topic and an owner advisory. The proxy only consumes cached validated output; the model never controls risk, routing, identity or policy. Follow the [provider and cost contract](docs/llm.md) for local and hosted providers, credential handling, hard local reservations, timeout behavior and emergency disable.
 
 ## 6. Reporting and privacy
 

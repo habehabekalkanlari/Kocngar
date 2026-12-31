@@ -4,19 +4,22 @@ Use synthetic fixtures. Run `go test ./...`, `go vet ./...` and `gofmt` on chang
 
 ## Signature packs
 
-Add a single version-1 YAML document under `signatures/`. Use lowercase `agents` substrings and `paths` prefixes. Keep shared `weights` unique across the entire pack set and in 0–100. Keep `canary: 100`. Describe the evidence, provenance, anticipated false positives and rollback. Never submit raw logs, tokens, real targets, executable artifacts or instructions for visiting clients. A user-agent match alone is not attribution.
+Use one YAML document per `signatures/*.yaml` file. `version: 1` identifies the schema; `revision: 1.1.0` identifies the current content release. Use a three-part numeric revision for published changes and update [the changelog](signatures/CHANGELOG.md). Use lowercase `agents` substrings and `paths` prefixes. Keep shared `weights` unique across the entire pack set and in 0–100. Keep `canary: 100`.
 
 See [SECURITY.md](SECURITY.md) for private reports.
 
-For a behavioral rule, use a unique name, two to six existing signals, a one-to-thirty second limit and a weight from 1 to 100. For example:
+For a behavioral rule, use a unique name of 1–48 bytes distinct from weight keys, two to six existing signals, a one-to-thirty second limit and a weight from 1 to 100. For example:
 
 ```yaml
 version: 1
+revision: 1.1.0
 sequences:
-  - name: example_repeated_iteration
-    signals: [iteration, iteration]
+  - name: example_reset_to_iteration
+    signals: [reset, iteration]
     seconds: 10
     weight: 5
 ```
 
-The loader accepts at most 32 sequences. Include an anonymized positive fixture and a near-miss that must stay below enforcement. Describe any attribution as a hypothesis unless you have independent evidence.
+Run `artexfight -check-signatures signatures` on the complete set (40 sequences shipped, 96 maximum). Include synthetic fixtures for a match, a near-miss below enforcement and a normal journey. For overlapping rules, check that all matching names appear and only the largest bonus applies per request.
+
+Describe provenance, evidence limits, likely false positives and [offline rollback](docs/detection.md#updating-rules-offline). Synthetic fixtures demonstrate mechanics, not real-world accuracy. Neither pack names nor User-Agent matches establish attribution. Never submit raw logs, tokens, real targets, executable artifacts or instructions for visiting clients.

@@ -1,4 +1,5 @@
 version: 1
+revision: 1.1.0
 agents: [artex]
 # Synthetic behavior hypothesis; independent of the agent name.
 sequences:
@@ -6,3 +7,17 @@ sequences:
     signals: [recon, sensitive]
     seconds: 8
     weight: 18
+  - {name: crawl_to_repository, signals: [robots, sitemap, repository], seconds: 6, weight: 20}
+  - {name: schema_to_environment, signals: [spec, environment], seconds: 4, weight: 16}
+  - {name: repository_to_snapshot, signals: [repository, snapshot], seconds: 12, weight: 16}
+  - {name: repository_to_environment, signals: [repository, environment], seconds: 8, weight: 18}
+  - {name: snapshot_to_panel, signals: [snapshot, panel], seconds: 10, weight: 14}
+  - {name: panel_to_repository, signals: [panel, repository], seconds: 5, weight: 15}
+  - {name: environment_to_schema, signals: [environment, spec, error_edit], seconds: 14, weight: 22}
+  - {name: schema_to_iteration, signals: [spec, iteration], seconds: 10, weight: 18}
+  - {name: discovery_to_walking, signals: [recon, walking], seconds: 15, weight: 28}
+  - {name: schema_to_breadth, signals: [spec, breadth], seconds: 12, weight: 16}
+  - {name: changed_client_after_recon, signals: [recon, mutation], seconds: 6, weight: 22}
+  - {name: repository_followed_by_mutation, signals: [repository, mutation], seconds: 8, weight: 18}
+  - {name: crawl_to_snapshot, signals: [sitemap, spec, snapshot], seconds: 7, weight: 20}
+  - {name: pivot_after_iteration, signals: [iteration, repository], seconds: 10, weight: 22}

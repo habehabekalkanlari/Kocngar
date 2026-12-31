@@ -11,11 +11,17 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
 type Thresholds struct{ Challenge, Decoy, Burn int }
 type Decision struct {
+	Cluster                         string   `json:",omitempty"`
+	Carry                           int      `json:",omitempty"`
+	Evidence                        []string `json:",omitempty"`
+	Writes                          int      `json:"-"`
+	Affinity                        string   `json:",omitempty"`
 	ID, State, Route, Theme, Source string
 	Score, Step                     int
 	Signals                         []string
@@ -24,6 +30,13 @@ type Decision struct {
 	SignalAgeMS                     int64    `json:",omitempty"`
 }
 type client struct {
+	Memory   MemoryState
+	active   time.Time
+	evidence []string
+	writes   int
+	graph    workflow
+	// last is protected by Engine.mu; all other mutable fields use this lock.
+	mu                                                         sync.Mutex
 	id, fp, path, query, theme                                 string
 	score, status, step, assets, refs, walk, changes, failures int
 	last, window                                               time.Time
@@ -33,6 +46,8 @@ type client struct {
 	firstSignal                                                time.Time
 	firstRoutes                                                []string
 	progress                                                   []progress
+	interest                                                   map[string]int
+	affinity                                                   string
 }
 type progress struct {
 	index int
@@ -47,6 +62,9 @@ func (c *client) sequences(rules []intel.Sequence, d *Decision, now time.Time) {
 	if c.progress == nil {
 		c.progress = make([]progress, len(rules))
 	}
+	// Correlated rules can describe the same request. Record all evidence but
+	// apply only the strongest bonus on a single step.
+	bonus := 0
 	for i, rule := range rules {
 		p := &c.progress[i]
 		if p.index == len(rule.Signals) {
@@ -65,14 +83,20 @@ func (c *client) sequences(rules []intel.Sequence, d *Decision, now time.Time) {
 			p.index++
 			if p.index == len(rule.Signals) {
 				d.Signals = append(d.Signals, rule.Name)
-				c.score = min(100, c.score+rule.Weight)
+				bonus = max(bonus, rule.Weight)
 			}
 			break
 		}
 	}
+	c.score = min(100, c.score+bonus)
 }
 
 type Engine struct {
+	Pressure atomic.Uint64
+	overflow [1024]struct {
+		identity string
+		c        *client
+	}
 	mu        sync.Mutex
 	Rules     intel.Rules
 	Limits    Thresholds
@@ -114,6 +138,14 @@ var number = regexp.MustCompile(`/[0-9]+(/|$)`)
 
 func Route(p string) string {
 	switch {
+	case strings.HasPrefix(p, "/staging"):
+		return "staging"
+	case strings.HasPrefix(p, "/approval") || strings.HasPrefix(p, "/admin/approval"):
+		return "approval"
+	case strings.HasPrefix(p, "/history") || strings.HasPrefix(p, "/.git/logs/"):
+		return "history"
+	case strings.HasPrefix(p, "/manifest") || strings.HasPrefix(p, "/backup/manifest"):
+		return "manifest"
 	case strings.Contains(p, ".git"):
 		return "repo"
 	case contains(p, []string{"backup", "config", ".env", ".sql"}):
@@ -129,54 +161,123 @@ func Route(p string) string {
 	}
 	return "other"
 }
-func (e *Engine) Decide(r *http.Request, source string) Decision {
-	now := time.Now()
-	ip := IP(r)
-	fp := Hash(e.Key, r.UserAgent()+"|"+r.Header.Get("Accept-Language")+"|"+r.Header.Get("Sec-CH-UA"))
-	peer := Hash(e.Key, ip.String())
-	identity := peer + fp
-	path := strings.ToLower(r.URL.Path)
-	route := Route(path)
-	ph, qh := Hash(e.Key, path), Hash(e.Key, r.URL.RawQuery)
+
+// Route features only advance ordered rules. A visit to one of these pages
+// is not by itself an indication of automation.
+func feature(p string) string {
+	switch strings.TrimSuffix(p, "/") {
+	case "/robots.txt":
+		return "robots"
+	case "/sitemap.xml":
+		return "sitemap"
+	case "/openapi.json", "/swagger.json", "/api/openapi.json", "/api/docs":
+		return "spec"
+	case "/.git/head", "/.git/config":
+		return "repository"
+	case "/.env", "/.env.local", "/.aws/credentials":
+		return "environment"
+	case "/backup", "/backup.zip", "/dump.sql", "/backup/manifest.json":
+		return "snapshot"
+	case "/admin", "/wp-admin":
+		return "panel"
+	case "/signup", "/register":
+		return "signup"
+	case "/login", "/auth/login":
+		return "login"
+	case "/reset", "/password-reset", "/forgot-password":
+		return "reset"
+	}
+	return ""
+}
+
+// Resolve an identity under the registry lock, then score independent clients
+// concurrently. Never hold the registry lock while waiting on a client.
+func (e *Engine) lookup(identity, session string) *client {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	now := time.Now()
 	if e.clients == nil {
 		e.clients = map[string]*client{}
 	}
 	if now.After(e.nextSweep) {
 		for k, c := range e.clients {
-			if now.Sub(c.last) > 15*time.Minute {
+			if now.Sub(c.last) > 6*time.Hour {
 				delete(e.clients, k)
 			}
 		}
 		e.nextSweep = now.Add(time.Minute)
 	}
 	c := e.clients[identity]
-	if cookie, err := r.Cookie("af_session"); err == nil && len(cookie.Value) == 49 {
-		id, mac, _ := strings.Cut(cookie.Value, ".")
-		if known := e.clients["id:"+id]; known != nil && hmac.Equal([]byte(mac), []byte(Hash(e.Key, "session:"+id))) {
+	if session != "" {
+		if known := e.clients["id:"+session]; known != nil && now.Sub(known.last) <= 15*time.Minute {
 			c = known
 		}
 	}
-	if c == nil || now.Sub(c.last) > 15*time.Minute {
+	if c == nil || now.Sub(c.last) > 6*time.Hour {
 		if len(e.clients) > 60000 {
-			return Decision{State: "observe", Route: route}
+			// A bounded set of independent overflow slots keeps scoring new
+			// visitors without ever sharing evidence across hash collisions.
+			e.Pressure.Add(1)
+			slot := &e.overflow[(int(identity[0])*31*31+int(identity[1])*31+int(identity[2]))%len(e.overflow)]
+			if slot.identity != identity || now.Sub(slot.c.last) > 15*time.Minute {
+				slot.identity = identity
+				slot.c = &client{id: Hash(e.Key, identity+now.String())}
+			}
+			slot.c.last = now
+			return slot.c
 		}
 		c = &client{id: Hash(e.Key, identity+now.String())}
 		e.clients["id:"+c.id] = c
 	}
-	if len(e.clients) < 61000 {
+	// A signed session may roam, but cannot overwrite another active
+	// visitor's established fingerprint mapping.
+	if prior := e.clients[identity]; len(e.clients) < 61000 && (prior == nil || prior == c || now.Sub(prior.last) > 15*time.Minute) {
 		e.clients[identity] = c
 	}
+	c.last = now
+	return c
+}
+func (e *Engine) Decide(r *http.Request, source string) Decision {
+	ip := IP(r)
+	fp := Hash(e.Key, r.UserAgent()+"|"+r.Header.Get("Accept-Language")+"|"+r.Header.Get("Sec-CH-UA"))
+	peer := Hash(e.Key, ip.String())
+	path := strings.ToLower(r.URL.Path)
+	route := Route(path)
+	ph, qh := Hash(e.Key, path), Hash(e.Key, r.URL.RawQuery)
+	var session string
+	if cookie, err := r.Cookie("af_session"); err == nil && len(cookie.Value) == 49 {
+		id, mac, _ := strings.Cut(cookie.Value, ".")
+		if hmac.Equal([]byte(mac), []byte(Hash(e.Key, "session:"+id))) {
+			session = id
+		}
+	}
+	c := e.lookup(peer+fp, session)
+	if c == nil {
+		return Decision{State: "observe", Route: route}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := time.Now()
+	if !c.active.IsZero() && now.Sub(c.active) > 15*time.Minute {
+		c.started = false
+		c.step, c.writes = 0, 0
+		c.interest, c.theme, c.affinity = nil, "", ""
+	}
+	c.active = now
 	if now.Sub(c.window) > 30*time.Second {
 		if !c.started {
-			c.score = 0
+			c.score = c.Memory.Carry(now)
+			c.evidence = nil
+			if c.score > 0 {
+				c.evidence = []string{"decayed_intent"}
+			}
 			c.tool = false
 			c.firstSignal = time.Time{}
 			c.firstRoutes = nil
 		}
 		c.window = now
 		c.status = 0
+		c.graph = workflow{}
 		c.progress = nil
 		c.seen = map[string]bool{}
 		c.recon = map[string]bool{}
@@ -184,10 +285,15 @@ func (e *Engine) Decide(r *http.Request, source string) Decision {
 		c.assets, c.refs, c.walk, c.changes, c.failures = 0, 0, 0, 0, 0
 	}
 	d := Decision{ID: c.id, State: "observe", Route: route, Source: source}
+	d.Carry = c.score
 	add := func(s string) { c.score = min(100, c.score+e.Rules.Weights[s]); d.Signals = append(d.Signals, s) }
 	if source != "" {
 		add("canary")
+		if !strings.HasPrefix(source, c.id+"_") {
+			add("cross_campaign_reuse")
+		}
 	}
+	c.graph.track(r, path, ph, c.status, now, add)
 	if !c.tool && contains(strings.ToLower(r.UserAgent()), e.Rules.Agents) {
 		add("tooling")
 		c.tool = true
@@ -257,8 +363,35 @@ func (e *Engine) Decide(r *http.Request, source string) Decision {
 	if c.started && fresh {
 		add("exploration")
 	}
+	// Do not write neutral navigation features to the incident timeline.
+	before := len(d.Signals)
+	if f := feature(path); f != "" && fresh {
+		d.Signals = append(d.Signals, f)
+	}
+	if c.status >= 400 && c.status < 500 && ph == c.path && qh != c.query {
+		d.Signals = append(d.Signals, "error_edit")
+	}
+	if c.status == 401 || c.status == 403 {
+		if route == "admin" && r.Method == "POST" {
+			d.Signals = append(d.Signals, "auth_retry")
+		}
+	}
+	neutralEnd := len(d.Signals)
 	c.sequences(e.Rules.Sequences, &d, now)
-	c.last, c.fp, c.path, c.query = now, fp, ph, qh
+	d.Signals = append(d.Signals[:before], d.Signals[neutralEnd:]...)
+	if !c.started {
+		c.Memory.Record(now, d.Signals, route)
+	}
+	if len(d.Signals) > 0 {
+		c.evidence = append(c.evidence, d.Signals...)
+		if len(c.evidence) > 24 {
+			c.evidence = c.evidence[len(c.evidence)-24:]
+		}
+	}
+	if c.score > 0 {
+		d.Evidence = append([]string(nil), c.evidence...)
+	}
+	c.fp, c.path, c.query = fp, ph, qh
 	if route != "other" && route != "docs" && route != "archive" {
 		c.theme = route
 	}
@@ -268,6 +401,11 @@ func (e *Engine) Decide(r *http.Request, source string) Decision {
 	}
 	if len(c.firstRoutes) < 5 {
 		c.firstRoutes = append(c.firstRoutes, route)
+	}
+	// Repeated patterns can suggest a distributed campaign. This label is
+	// advisory only: never transfer one client's score to another.
+	if len(c.firstRoutes) >= 3 && c.score >= e.Limits.Challenge && len(d.Signals) > 0 {
+		d.Cluster = Hash(e.Key, "workflow:"+strings.Join(c.firstRoutes, ",")+":"+d.Signals[0]+":"+r.Proto)
 	}
 	if !c.firstSignal.IsZero() {
 		d.SignalAgeMS = now.Sub(c.firstSignal).Milliseconds()
@@ -287,13 +425,42 @@ func (e *Engine) Decide(r *http.Request, source string) Decision {
 		c.started = true
 		c.step++
 		d.Step = c.step
+		switch r.Method {
+		case "POST", "PUT", "PATCH", "DELETE":
+			c.writes++
+			d.Writes = c.writes
+		}
+		if c.interest == nil {
+			c.interest = map[string]int{}
+		}
+		if route != "other" && route != "docs" {
+			c.interest[route]++
+			if source != "" {
+				c.interest[route]++
+			}
+			if c.interest[route] >= c.interest[c.affinity] {
+				c.affinity = route
+			}
+		}
+		d.Affinity = c.affinity
 	}
 	return d
 }
 func (e *Engine) Feedback(id string, status int) {
 	e.mu.Lock()
-	defer e.mu.Unlock()
-	if c := e.clients["id:"+id]; c != nil {
+	c := e.clients["id:"+id]
+	if c == nil && id != "" && e.Pressure.Load() > 0 {
+		for i := range e.overflow {
+			if candidate := e.overflow[i].c; candidate != nil && candidate.id == id {
+				c = candidate
+				break
+			}
+		}
+	}
+	e.mu.Unlock()
+	if c != nil {
+		c.mu.Lock()
 		c.status = status
+		c.mu.Unlock()
 	}
 }

@@ -72,16 +72,16 @@ func TestLoadSequenceLimitAcrossPacks(t *testing.T) {
 	var pack strings.Builder
 	pack.WriteString("version: 1\nsequences:\n")
 	// The generic pack contributes one more sequence.
-	for i := 1; i <= 32; i++ {
+	for i := 1; i <= MaxSequences; i++ {
 		fmt.Fprintf(&pack, "  - {name: scan%d, signals: [recon, sensitive], seconds: 5, weight: 10}\n", i)
-		if i == 31 {
+		if i == MaxSequences-1 {
 			if _, err := Load(signaturePacks(pack.String())); err != nil {
-				t.Fatalf("32 sequences: %v", err)
+				t.Fatalf("at limit: %v", err)
 			}
 		}
 	}
 	if _, err := Load(signaturePacks(pack.String())); err == nil {
-		t.Fatal("accepted 33 sequences")
+		t.Fatal("accepted too many sequences")
 	}
 }
 

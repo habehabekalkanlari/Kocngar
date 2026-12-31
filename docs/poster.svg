@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="460" viewBox="0 0 1440 460" role="img" aria-labelledby="title desc">
+  <title id="title">ArtexFight — They came to hunt. They got trapped.</title>
+  <desc id="desc">Red paths bend around a faceted shield against a black grid.</desc>
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#ac1021"/><stop offset=".56" stop-color="#410914"/><stop offset="1" stop-color="#09090d"/>
+    </radialGradient>
+    <linearGradient id="edge" x2=".25" y2="1">
+      <stop stop-color="#ffada5"/><stop offset=".38" stop-color="#ff3942"/><stop offset="1" stop-color="#ae001e"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M0 40V0H40" stroke="#ff5361" stroke-opacity=".17" fill="none"/>
+      <circle r="1.4" fill="#ff7575" opacity=".38"/>
+    </pattern>
+    <linearGradient id="fade"><stop stop-color="#09090d"/><stop offset=".55" stop-color="#09090d" stop-opacity="0"/></linearGradient>
+    <path id="shape" d="M0-166 152-109 134 30 87 116 0 180-87 116-134 30-152-109Z"/>
+    <g id="trace" fill="none" stroke="#ff3443">
+      <path d="M684 166H814L909 71H1000M748 197H858L959 96H1040M795 228H890L966 152H1064" opacity=".62"/>
+      <path d="M814 166L852 128M858 197L881 174" stroke-width="3"/>
+      <circle cx="814" cy="166" r="5" fill="#ff4651"/>
+      <circle cx="858" cy="197" r="4" fill="#ff4651"/>
+    </g>
+  </defs>
+  <path fill="#09090d" d="M0 0H1440V460H0Z"/>
+  <ellipse cx="1110" cy="230" rx="535" ry="440" fill="url(#halo)"/>
+  <path fill="url(#grid)" d="M0 0H1440V460H0Z"/>
+  <path fill="url(#fade)" d="M0 0H1440V460H0Z"/>
+  <use href="#trace"/><use href="#trace" transform="rotate(180 1110 230)"/>
+  <g transform="translate(1110 223)">
+    <g fill="none" stroke="#ff3947">
+      <use href="#shape" transform="scale(1.46)" opacity=".24"/>
+      <use href="#shape" transform="scale(1.29)" opacity=".48"/>
+      <use href="#shape" transform="scale(1.14)" stroke-dasharray="4 7"/>
+    </g>
+    <use href="#shape" fill="#230610" stroke="url(#edge)" stroke-width="4"/>
+    <path d="M0-166 152-109 0-50-152-109Z" fill="url(#edge)"/>
+    <path d="M-152-109 0-50 0 180-87 116-134 30Z" fill="#eb112f"/>
+    <path d="M-152-109-54 41 0 180-87 116-134 30Z" fill="#92001e"/>
+    <path d="M-134 30-54 41-87 116Z" fill="#ff3442"/>
+    <path d="M0-50 152-109 54 41 0 180Z" fill="#790018"/>
+    <path d="M152-109 134 30 54 41Z" fill="#fc1935"/>
+    <path d="M134 30 87 116 0 180 54 41Z" fill="#ab0021"/>
+    <path d="M0-166V-50L152-109Z" fill="#ff2a39"/>
+    <path d="M-152-109 0-50 152-109M0-50V180M-152-109-54 41 0 180 54 41 152-109" stroke="#ffc2ba" stroke-opacity=".58" fill="none" stroke-width="1.5"/>
+  </g>
+  <g font-family="Arial,Helvetica,sans-serif">
+    <path d="M88 106H135" stroke="#ff3549" stroke-width="5"/>
+    <text x="155" y="113" fill="#ff5260" font-size="19" font-weight="bold" letter-spacing="4">DEFENSIVE REVERSE PROXY</text>
+    <text x="80" y="260" fill="#faf8f8" font-size="136" letter-spacing="-7" font-weight="bold">Artex<tspan fill="#ff3447">Fight</tspan></text>
+    <text x="89" y="340" font-size="39" fill="#eee9eb" letter-spacing="-.8">They came to hunt. They got trapped.</text>
+  </g>
+</svg>

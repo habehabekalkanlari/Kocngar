@@ -165,14 +165,20 @@ func TestAnonymousAuthSequence(t *testing.T) {
 }
 func TestAuth(t *testing.T) {
 	s, _ := setup(t)
+	var event report.Event
+	s.Add = func(ev report.Event) { event = ev }
+	var writes []int
 	for i := 0; i < 12; i++ {
 		r := httptest.NewRequest("POST", "/login", nil)
 		r.Header.Set("User-Agent", "Cairn")
 		w := httptest.NewRecorder()
 		s.ServeHTTP(w, r)
-		if i == 11 && w.Code != 403 {
-			t.Fatal(w.Code)
+		if event.Mutation == "auth" {
+			writes = append(writes, w.Code)
 		}
+	}
+	if !slices.Equal(writes, []int{403, 429}) {
+		t.Fatalf("expected verification then rate limit, got %v", writes)
 	}
 }
 

@@ -5,15 +5,22 @@ import (
 	"go.yaml.in/yaml/v3"
 	"io"
 	"io/fs"
+	"regexp"
 	"strings"
 )
 
 type Rules struct {
+	Revision      string
+	Revisions     map[string]string `yaml:"-"`
 	Version       int
 	Paths, Agents []string
 	Weights       map[string]int
 	Sequences     []Sequence
 }
+
+const MaxSequences = 96
+
+var revision = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
 // Sequence matches existing behavioral signals, never raw request values.
 type Sequence struct {
@@ -24,7 +31,7 @@ type Sequence struct {
 }
 
 func Load(dir fs.FS) (Rules, error) {
-	r := Rules{Weights: map[string]int{}}
+	r := Rules{Version: 1, Weights: map[string]int{}, Revisions: map[string]string{}}
 	files, err := fs.Glob(dir, "*.yaml")
 	if err != nil {
 		return r, err
@@ -43,6 +50,10 @@ func Load(dir fs.FS) (Rules, error) {
 		if d.Decode(new(any)) != io.EOF {
 			return r, fmt.Errorf("expected one document in %s", f)
 		}
+		if p.Revision != "" && !revision.MatchString(p.Revision) {
+			return r, fmt.Errorf("invalid revision in %s", f)
+		}
+		r.Revisions[f] = p.Revision
 		for _, s := range append(p.Paths, p.Agents...) {
 			if s == "" {
 				return r, fmt.Errorf("empty pattern in %s", f)
@@ -61,7 +72,7 @@ func Load(dir fs.FS) (Rules, error) {
 	if r.Weights["canary"] != 100 {
 		return r, fmt.Errorf("missing mandatory canary weight")
 	}
-	if len(r.Sequences) > 32 {
+	if len(r.Sequences) > MaxSequences {
 		return r, fmt.Errorf("too many sequences")
 	}
 	names := map[string]bool{}

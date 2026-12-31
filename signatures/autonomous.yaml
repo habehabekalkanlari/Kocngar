@@ -1,0 +1,14 @@
+version: 1
+revision: 1.1.0
+# Cross-family hypotheses. No client name required.
+sequences:
+  - {name: repeated_error_exploration, signals: [iteration, iteration], seconds: 7, weight: 24}
+  - {name: enumeration_after_errors, signals: [iteration, walking], seconds: 14, weight: 30}
+  - {name: enumeration_to_exposure, signals: [walking, sensitive], seconds: 10, weight: 25}
+  - {name: expansion_after_discovery, signals: [recon, breadth], seconds: 18, weight: 12}
+  - {name: broad_scan_to_sensitive, signals: [breadth, sensitive], seconds: 8, weight: 14}
+  - {name: chain_across_services, signals: [environment, panel, snapshot], seconds: 15, weight: 18}
+  - {name: tool_then_parameter_loop, signals: [tooling, iteration, error_edit], seconds: 12, weight: 16}
+  - {name: repeated_identity_changes, signals: [mutation, mutation], seconds: 6, weight: 20}
+  - {name: query_to_snapshot, signals: [iteration, snapshot], seconds: 8, weight: 20}
+  - {name: reentry_after_marker, signals: [canary, sensitive], seconds: 15, weight: 10}

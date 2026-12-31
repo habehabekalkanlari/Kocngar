@@ -45,11 +45,12 @@ def demo(exe, adapters):
         cfg = pathlib.Path(tmp) / "demo.yaml"
         cfg.write_text(f"listen: 127.0.0.1:{front}\ndashboard: 127.0.0.1:{dash}\n"
                        "upstream: http://127.0.0.1:1\n"
-                       "decoy: {tarpit_max_seconds: 1}\n" +
+                       "mode: decoy\ndecoy: {tarpit_max_seconds: 1}\n" +
                        ("middleware: 127.0.0.1:9091\n" if adapters else ""))
         # Exercise Docker's environment override with an isolated loopback origin.
         env = dict(os.environ, UPSTREAM=f"http://127.0.0.1:{site.server_port}",
-                   AF_UPSTREAM="http://127.0.0.1:1", AF_DASHBOARD="", AF_OWNER_KEY="")
+                    AF_UPSTREAM="http://127.0.0.1:1", AF_DASHBOARD="", AF_OWNER_KEY="",
+                    AF_DASHBOARD_KEY="", AF_PUBLIC_URL="", AF_MODE="", AF_CONFIG_SHA256="")
         proc = subprocess.Popen([str(exe.resolve()), "-config", str(cfg)], cwd=tmp, env=env)
         try:
             for _ in range(50):

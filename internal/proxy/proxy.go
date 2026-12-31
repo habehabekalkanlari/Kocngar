@@ -3,12 +3,8 @@ package proxy
 import (
 	"bytes"
 	"crypto/hmac"
-	"github.com/saenel/ArtexFight/internal/decoy"
-	"github.com/saenel/ArtexFight/internal/engine"
-	"github.com/saenel/ArtexFight/internal/report"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/netip"
@@ -16,21 +12,34 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/saenel/ArtexFight/internal/decoy"
+	"github.com/saenel/ArtexFight/internal/engine"
+	"github.com/saenel/ArtexFight/internal/outbound"
+	"github.com/saenel/ArtexFight/internal/owner"
+	"github.com/saenel/ArtexFight/internal/report"
 )
 
 type Shield struct {
-	Engine  *engine.Engine
-	Allow   []netip.Prefix
-	Trusted []netip.Prefix
-	Add     func(report.Event)
-	Max     time.Duration
-	Owner   string
-	Origin  http.Handler
-	Slots   chan struct{}
+	renderSlots  chan struct{}
+	Profile      string
+	limits       tarpitLimits
+	CampaignWait time.Duration
+	Edge         func(*http.Request, engine.Decision, bool)
+	Fiction      func(engine.Decision) string
+	Access       *owner.Access
+	Engine       *engine.Engine
+	Allow        []netip.Prefix
+	Trusted      []netip.Prefix
+	Add          func(report.Event)
+	Max          time.Duration
+	Owner        string
+	Origin       http.Handler
+	Slots        chan struct{}
 }
 
 func New(target *url.URL, e *engine.Engine) *Shield {
-	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr := outbound.Transport(false)
 	tr.ResponseHeaderTimeout = 60 * time.Second
 	tr.Proxy = nil
 	rp := &httputil.ReverseProxy{Transport: tr, Rewrite: func(p *httputil.ProxyRequest) {
@@ -42,7 +51,7 @@ func New(target *url.URL, e *engine.Engine) *Shield {
 		}
 		p.Out.Header.Del("X-Real-IP")
 	}}
-	return &Shield{Engine: e, Origin: rp, Slots: make(chan struct{}, 128)}
+	return &Shield{Engine: e, Origin: rp, Slots: make(chan struct{}, 128), renderSlots: make(chan struct{}, 256)}
 }
 
 type recorder struct {
@@ -70,7 +79,7 @@ func (w *recorder) Write(b []byte) (int, error) {
 }
 
 // Recover before any response or upstream side effect. Never retry a write.
-func (s *Shield) decide(r *http.Request) (d engine.Decision) {
+func (s *Shield) decide(r *http.Request) (d engine.Decision, err error) {
 	defer func() {
 		if recover() != nil {
 			log.Print("risk engine unavailable; passing through")
@@ -79,42 +88,114 @@ func (s *Shield) decide(r *http.Request) (d engine.Decision) {
 	}()
 	text := r.URL.RequestURI() + " " + r.Header.Get("Authorization") + " " + r.Header.Get("X-Api-Key")
 	if r.Body != nil && r.ContentLength > 0 && r.ContentLength <= 8192 && r.Header.Get("Expect") == "" {
-		body, err := io.ReadAll(io.LimitReader(r.Body, 8192))
+		body, err := io.ReadAll(io.LimitReader(r.Body, r.ContentLength))
+		if err != nil || int64(len(body)) != r.ContentLength {
+			return d, io.ErrUnexpectedEOF
+		}
 		r.Body = struct {
 			io.Reader
 			io.Closer
 		}{io.MultiReader(bytes.NewReader(body), r.Body), r.Body}
-		if err == nil {
-			text += " " + string(body)
-		}
+		text += " " + string(body)
 	}
-	return s.Engine.Decide(r, decoy.Source(s.Engine.Key, text))
+	return s.Engine.Decide(r, decoy.LiveSource(s.Engine.Key, text)), nil
 }
-func (s *Shield) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if engine.Matches(engine.IP(r), s.Trusted) {
-		if a, err := netip.ParseAddr(r.Header.Get("X-Real-IP")); err == nil {
-			r.RemoteAddr = net.JoinHostPort(a.String(), "0")
-		} else {
-			http.Error(w, "missing client address", 400)
-			return
+
+func stripMetadata(h http.Header) {
+	for name := range h {
+		key := strings.ReplaceAll(strings.ToLower(name), "_", "-")
+		switch key {
+		case "af-edge-asn", "af-edge-ja4", "forwarded", "via", "x-real-ip", "x-af-peer", "client-ip", "x-client-ip",
+			"x-proxyuser-ip", "x-envoy-external-address", "x-azure-clientip", "x-appengine-user-ip",
+			"x-host", "x-scheme", "x-forwarded", "x-proxy-url", "front-end-https",
+			"true-client-ip", "cf-connecting-ip", "cf-connecting-ipv6", "fastly-client-ip",
+			"x-cluster-client-ip", "x-remote-ip", "x-remote-addr", "x-originating-ip",
+			"x-http-method", "x-http-method-override", "x-method-override", "x-url-scheme":
+			delete(h, name)
+		default:
+			if strings.HasPrefix(key, "x-forwarded-") || strings.HasPrefix(key, "forwarded-") ||
+				strings.HasPrefix(key, "x-original-") || strings.HasPrefix(key, "x-rewrite-") {
+				delete(h, name)
+			}
 		}
-	} else {
-		r.Header.Del("X-Forwarded-Proto")
 	}
-	s.handle(w, r, s.Origin)
+}
+
+// net/http parses wire framing. Reject inconsistent parsed requests before routing.
+func (s *Shield) prepare(r *http.Request, local bool) bool {
+	peer, err := netip.ParseAddrPort(r.RemoteAddr)
+	if err != nil || peer.Addr().Zone() != "" || peer.Addr().Unmap().IsUnspecified() {
+		return false
+	}
+	if len(r.Header.Values("Transfer-Encoding")) != 0 ||
+		(len(r.TransferEncoding) != 0 && (len(r.TransferEncoding) != 1 ||
+			r.TransferEncoding[0] != "chunked" || r.ContentLength != -1)) {
+		return false
+	}
+	if lengths := r.Header.Values("Content-Length"); len(lengths) != 0 {
+		n, err := strconv.ParseUint(lengths[0], 10, 63)
+		if len(lengths) != 1 || err != nil || int64(n) != r.ContentLength {
+			return false
+		}
+	}
+	client := peer.Addr().Unmap()
+	var proto []string
+	if local || engine.Matches(client, s.Trusted) {
+		address := r.Header.Values("X-Real-IP")
+		if local {
+			if !client.IsLoopback() {
+				return false
+			}
+			address = r.Header.Values("X-AF-Peer")
+		} else {
+			proto = r.Header.Values("X-Forwarded-Proto")
+		}
+		if len(address) != 1 || len(proto) > 1 {
+			return false
+		}
+		ip, err := netip.ParseAddr(address[0])
+		if err != nil || ip.Zone() != "" || ip.Unmap().IsUnspecified() || ip.Unmap().IsMulticast() {
+			return false
+		}
+		r.RemoteAddr = netip.AddrPortFrom(ip.Unmap(), 0).String()
+	}
+	stripMetadata(r.Header)
+	stripMetadata(r.Trailer)
+	if len(proto) == 1 {
+		if proto[0] != "http" && proto[0] != "https" {
+			return false
+		}
+		r.Header.Set("X-Forwarded-Proto", proto[0])
+	}
+	return true
+}
+
+func (s *Shield) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	var attrs http.Header
+	if s.Edge != nil && engine.Matches(engine.IP(r), s.Trusted) {
+		attrs = http.Header{}
+		for _, name := range []string{"AF-Edge-ASN", "AF-Edge-JA4"} {
+			if values := r.Header.Values(name); len(values) == 1 {
+				attrs.Set(name, values[0])
+			}
+		}
+	}
+	if !s.prepare(r, false) {
+		http.Error(w, "invalid request metadata", http.StatusBadRequest)
+		return
+	}
+	s.handle(w, r, s.Origin, attrs)
 }
 
 // Middleware is a local-only decision endpoint. It has no origin access.
 func (s *Shield) Middleware(w http.ResponseWriter, r *http.Request) {
-	ip, err := netip.ParseAddr(r.Header.Get("X-AF-Peer"))
-	if err != nil {
+	if !s.prepare(r, true) {
 		http.Error(w, "invalid peer", 400)
 		return
 	}
-	r.RemoteAddr = netip.AddrPortFrom(ip, 0).String()
-	s.handle(w, r, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) }))
+	s.handle(w, r, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) }), nil)
 }
-func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handler) {
+func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handler, attrs http.Header) {
 	key := s.Engine.Key
 	if r.URL.Path == "/.well-known/af-owner" {
 		w.Header().Set("Cache-Control", "no-store")
@@ -125,19 +206,24 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4096)
-		if s.Owner == "" || r.Method != "POST" || !hmac.Equal([]byte(r.PostFormValue("key")), []byte(s.Owner)) {
+		authorized := s.Owner != "" && hmac.Equal([]byte(r.PostFormValue("key")), []byte(s.Owner))
+		if !authorized && s.Access != nil && r.Method == "POST" {
+			authorized = s.Access.Redeem(r.PostFormValue("ticket"), r.Host)
+		}
+		if r.Method != "POST" || !authorized {
 			http.NotFound(w, r)
 			return
 		}
 		expires := strconv.FormatInt(time.Now().Unix()+900, 10)
-		http.SetCookie(w, &http.Cookie{Name: "af_owner", Value: expires + "." + engine.Hash(key, "owner:"+expires), Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode, MaxAge: 900})
+		http.SetCookie(w, &http.Cookie{Name: "af_owner", Value: expires + "." + engine.Hash(key, "owner:"+expires), Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode, MaxAge: 900})
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, "/", 303)
 		return
 	}
-	bypass := engine.Matches(engine.IP(r), s.Allow)
-	if c, err := r.Cookie("af_owner"); err == nil && s.Owner != "" {
+	ip := engine.IP(r)
+	bypass := engine.Matches(ip, s.Allow) || s.Access != nil && s.Access.Allowed(ip)
+	if c, err := r.Cookie("af_owner"); err == nil && (s.Owner != "" || s.Access != nil) {
 		exp, mac, _ := strings.Cut(c.Value, ".")
 		until, _ := strconv.ParseInt(exp, 10, 64)
 		bypass = bypass || until > time.Now().Unix() && hmac.Equal([]byte(mac), []byte(engine.Hash(key, "owner:"+exp)))
@@ -156,7 +242,12 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 	}
 	d := engine.Decision{State: "observe", Route: "allowlisted"}
 	if !bypass {
-		d = s.decide(r)
+		var err error
+		d, err = s.decide(r)
+		if err != nil {
+			http.Error(w, "invalid request body", http.StatusBadRequest)
+			return
+		}
 	}
 	if strip {
 		r.Header.Del("Cookie")
@@ -197,7 +288,18 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 		http.Error(rw, "Request paused. Please retry later.", 429)
 		return
 	}
-	response := decoy.Render(key, ev.View)
+	if s.Edge != nil && attrs != nil {
+		s.Edge(&http.Request{Header: attrs}, d, true)
+	}
+	ev.Profile, ev.Epoch = s.Profile, ev.At.Unix()/900
+	if d.Writes > 0 {
+		ev.Verb, ev.WriteStep = method, d.Writes
+		ev.Mutation = mutation(r.URL.Path)
+	}
+	if s.Fiction != nil {
+		ev.Fiction = s.Fiction(d)
+	}
+	response := s.render(key, &ev)
 	if ev.Head {
 		response.Body = ""
 	}
@@ -205,52 +307,45 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 	if response.Code == 429 {
 		w.Header().Set("Retry-After", "15")
 	}
-	w.Header().Set("Content-Type", response.Type)
-	if s.Max > 0 {
+	if d.ID[0]&1 == 1 {
+		w.Header().Set("Referrer-Policy", "no-referrer")
+	}
+	s.deliver(rw, r, &ev, response)
+}
+
+func (s *Shield) render(key []byte, ev *report.Event) decoy.Response {
+	if s.renderSlots != nil && ev.Mutation == "" {
 		select {
-		case s.Slots <- struct{}{}:
-			defer func() { <-s.Slots }()
-			delay := min(s.Max, time.Duration(d.Score-s.Engine.Limits.Decoy+1)*time.Duration(min(d.Step, 10))*20*time.Millisecond)
-			// Stream at most four pieces within the same total time budget.
-			if d.State == "burn" && len(response.Body) > 1024 && response.Code == 200 {
-				rw.WriteHeader(response.Code)
-				for i := 0; i < 4; i++ {
-					start := time.Now()
-					select {
-					case <-r.Context().Done():
-						ev.WaitMS += time.Since(start).Milliseconds()
-						rw.code = 499
-						return
-					case <-time.After(delay / 4):
-						ev.WaitMS += time.Since(start).Milliseconds()
-					}
-					if _, err := io.WriteString(rw, response.Body[i*len(response.Body)/4:(i+1)*len(response.Body)/4]); err != nil {
-						rw.code = 499
-						return
-					}
-					if err := http.NewResponseController(rw).Flush(); err != nil {
-						rw.code = 499
-						return
-					}
-				}
-				return
-			}
-			start := time.Now()
-			select {
-			case <-r.Context().Done():
-				ev.WaitMS = time.Since(start).Milliseconds()
-				rw.code = 499
-				return
-			case <-time.After(delay):
-				ev.WaitMS = time.Since(start).Milliseconds()
-			}
+		case s.renderSlots <- struct{}{}:
+			defer func() { <-s.renderSlots }()
 		default:
+			s.limits.mu.Lock()
+			s.limits.shed++
+			s.limits.mu.Unlock()
+			ev.Busy = true
 		}
 	}
-	rw.WriteHeader(response.Code)
-	if !ev.Head {
-		if _, err := io.WriteString(rw, response.Body); err != nil {
-			rw.code = 499
+	return decoy.Render(key, ev.View)
+}
+
+func mutation(path string) string {
+	p := strings.ToLower(path)
+	for _, part := range strings.Split(p, "/") {
+		switch part {
+		case "reset", "password-reset", "reset-password", "forgot-password", "forgot":
+			return "reset"
+		case "checkout", "payment", "payments", "pay":
+			return "checkout"
 		}
 	}
+	for _, part := range strings.Split(p, "/") {
+		switch part {
+		case "auth", "login", "signin", "signup", "register", "session", "sessions", "token", "oauth", "admin":
+			return "auth"
+		}
+	}
+	if strings.HasPrefix(p, "/api/") || p == "/api" {
+		return "api"
+	}
+	return "other"
 }

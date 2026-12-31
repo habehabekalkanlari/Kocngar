@@ -12,7 +12,7 @@ printf 'server { listen 127.0.0.1:3000; location / { return 200 "origin-ready"; 
 docker run -d --name "$base-origin" -p 127.0.0.1::8081 \
   -v "$tmp/origin.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine
 docker run -d --name "$base-shield" --network "container:$base-origin" \
-  -e UPSTREAM=http://127.0.0.1:3000 artexfight:test
+  -e AF_MODE=decoy -e UPSTREAM=http://127.0.0.1:3000 artexfight:test
 docker run -d --name "$base-edge" --network "container:$base-origin" \
   -v "$PWD/examples/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine
 url="http://$(docker port "$base-origin" 8081/tcp)"
