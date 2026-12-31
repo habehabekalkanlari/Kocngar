@@ -1,6 +1,8 @@
 services:
   shield:
+    image: artexfight/artexfight:local
     build: .
+    pull_policy: build
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -8,7 +10,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      AF_UPSTREAM: ${AF_UPSTREAM:-http://host.docker.internal:3000}
+      UPSTREAM: ${UPSTREAM:-${AF_UPSTREAM:-http://host.docker.internal:3000}}
       AF_DASHBOARD: ":9090"
       AF_OWNER_KEY: ${AF_OWNER_KEY:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}

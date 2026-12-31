@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"flag"
+	"fmt"
 	"github.com/saenel/ArtexFight/internal/dashboard"
 	"github.com/saenel/ArtexFight/internal/engine"
 	"github.com/saenel/ArtexFight/internal/intel"
@@ -24,6 +25,8 @@ import (
 	"syscall"
 	"time"
 )
+
+var version = "dev"
 
 type config struct {
 	Upstream, Listen, Mode, Dashboard, Middleware, Signatures string
@@ -56,7 +59,12 @@ func serve(addr string, h http.Handler) *http.Server {
 }
 func main() {
 	path := flag.String("config", "", "YAML file")
+	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
+	if *showVersion {
+		fmt.Println("ArtexFight", version)
+		return
+	}
 	c := config{Upstream: "http://localhost:3000", Listen: ":8080", Dashboard: "127.0.0.1:9090", Mode: "decoy", Thresholds: engine.Thresholds{Challenge: 40, Decoy: 70, Burn: 90}}
 	c.Decoy.Max = 30
 	if *path != "" {
@@ -66,7 +74,9 @@ func main() {
 		d.KnownFields(true)
 		check(d.Decode(&c))
 	}
-	if u := os.Getenv("AF_UPSTREAM"); u != "" {
+	if u := os.Getenv("UPSTREAM"); u != "" {
+		c.Upstream = u
+	} else if u := os.Getenv("AF_UPSTREAM"); u != "" {
 		c.Upstream = u
 	}
 	if a := os.Getenv("AF_DASHBOARD"); a != "" {
@@ -122,6 +132,10 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	servers = append(servers, serve(c.Listen, shield))
+	log.Printf("ArtexFight %s ready | mode: %s | origin: %s | alerts enabled: %t", version, c.Mode, u.Host, c.Alerts != (report.Alerts{}))
+	if c.Dashboard != "" {
+		log.Printf("Read-only dashboard: http://%s (use the published localhost port in Docker)", c.Dashboard)
+	}
 	<-ctx.Done()
 	drain, stop := context.WithTimeout(context.Background(), 35*time.Second)
 	defer stop()

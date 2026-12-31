@@ -3,6 +3,7 @@ import argparse
 import http.client
 import http.server
 import json
+import os
 import pathlib
 import socket
 import subprocess
@@ -43,10 +44,13 @@ def demo(exe, adapters):
         threading.Thread(target=site.serve_forever, daemon=True).start()
         cfg = pathlib.Path(tmp) / "demo.yaml"
         cfg.write_text(f"listen: 127.0.0.1:{front}\ndashboard: 127.0.0.1:{dash}\n"
-                       f"upstream: http://127.0.0.1:{site.server_port}\n"
+                       "upstream: http://127.0.0.1:1\n"
                        "decoy: {tarpit_max_seconds: 1}\n" +
                        ("middleware: 127.0.0.1:9091\n" if adapters else ""))
-        proc = subprocess.Popen([str(exe.resolve()), "-config", str(cfg)], cwd=tmp)
+        # Exercise Docker's environment override with an isolated loopback origin.
+        env = dict(os.environ, UPSTREAM=f"http://127.0.0.1:{site.server_port}",
+                   AF_UPSTREAM="http://127.0.0.1:1", AF_DASHBOARD="", AF_OWNER_KEY="")
+        proc = subprocess.Popen([str(exe.resolve()), "-config", str(cfg)], cwd=tmp, env=env)
         try:
             for _ in range(50):
                 try:

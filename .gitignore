@@ -2,6 +2,7 @@
 /config.yaml
 *.exe
 /artexfight
+/dist/
 __pycache__/
 .env
 node_modules/
