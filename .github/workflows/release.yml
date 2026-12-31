@@ -54,6 +54,8 @@ jobs:
           docker build --build-arg VERSION="$GITHUB_REF_NAME" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             -t "$image:$GITHUB_REF_NAME" .
+          docker save "$image:$GITHUB_REF_NAME" | gzip > dist/artexfight-image-linux-amd64.tar.gz
+          (cd dist && sha256sum artexfight-image-linux-amd64.tar.gz >> SHA256SUMS)
           docker push "$image:$GITHUB_REF_NAME"
           flags=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then

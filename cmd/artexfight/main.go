@@ -134,7 +134,11 @@ func main() {
 	servers = append(servers, serve(c.Listen, shield))
 	log.Printf("ArtexFight %s ready | mode: %s | origin: %s | alerts enabled: %t", version, c.Mode, u.Host, c.Alerts != (report.Alerts{}))
 	if c.Dashboard != "" {
-		log.Printf("Read-only dashboard: http://%s (use the published localhost port in Docker)", c.Dashboard)
+		host, port, _ := net.SplitHostPort(c.Dashboard)
+		if host == "" {
+			host = "127.0.0.1"
+		}
+		log.Printf("Read-only dashboard: http://%s", net.JoinHostPort(host, port))
 	}
 	<-ctx.Done()
 	drain, stop := context.WithTimeout(context.Background(), 35*time.Second)
