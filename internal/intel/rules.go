@@ -1,0 +1,55 @@
+package intel
+
+import (
+	"fmt"
+	"go.yaml.in/yaml/v3"
+	"io"
+	"io/fs"
+	"strings"
+)
+
+type Rules struct {
+	Version       int
+	Paths, Agents []string
+	Weights       map[string]int
+}
+
+func Load(dir fs.FS) (Rules, error) {
+	r := Rules{Weights: map[string]int{}}
+	files, err := fs.Glob(dir, "*.yaml")
+	if err != nil {
+		return r, err
+	}
+	for _, f := range files {
+		b, err := fs.ReadFile(dir, f)
+		if err != nil {
+			return r, err
+		}
+		var p Rules
+		d := yaml.NewDecoder(strings.NewReader(string(b)))
+		d.KnownFields(true)
+		if err = d.Decode(&p); err != nil || p.Version != 1 {
+			return r, fmt.Errorf("invalid pack %s: %v", f, err)
+		}
+		if d.Decode(new(any)) != io.EOF {
+			return r, fmt.Errorf("expected one document in %s", f)
+		}
+		for _, s := range append(p.Paths, p.Agents...) {
+			if s == "" {
+				return r, fmt.Errorf("empty pattern in %s", f)
+			}
+		}
+		r.Paths = append(r.Paths, p.Paths...)
+		r.Agents = append(r.Agents, p.Agents...)
+		for k, v := range p.Weights {
+			if _, ok := r.Weights[k]; ok || v < 0 || v > 100 {
+				return r, fmt.Errorf("invalid or repeated weight %s", k)
+			}
+			r.Weights[k] = v
+		}
+	}
+	if r.Weights["canary"] != 100 {
+		return r, fmt.Errorf("missing mandatory canary weight")
+	}
+	return r, nil
+}

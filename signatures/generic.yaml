@@ -1,0 +1,16 @@
+version: 1
+agents: [sqlmap, nikto, nuclei, headlesschrome]
+paths: [/.env, /.git/, /wp-admin, /admin, /backup, /config., /.aws/, /dump.sql]
+weights:
+  sensitive: 28
+  recon: 24
+  auth_sequence: 26
+  auth_failures: 32
+  tooling: 18
+  mutation: 25
+  iteration: 23
+  walking: 18
+  breadth: 36
+  canary: 100
+  exploration: 10
+  hosting_auth: 8

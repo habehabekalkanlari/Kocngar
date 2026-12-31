@@ -1,0 +1,12 @@
+upstream: http://localhost:3000
+listen: :8080
+dashboard: 127.0.0.1:9090
+middleware: ""
+signatures: ""
+mode: decoy
+thresholds: {challenge: 40, decoy: 70, burn: 90}
+alerts: {webhook: "", email: "", telegram: ""}
+decoy: {llm: false, tarpit_max_seconds: 30}
+allowlist: []
+hosting: []
+trusted_proxies: []
