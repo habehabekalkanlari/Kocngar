@@ -17,6 +17,8 @@ import (
 
 type Thresholds struct{ Challenge, Decoy, Burn int }
 type Decision struct {
+	order                           uint64
+	PriorWrites                     int      `json:"-"`
 	Cluster                         string   `json:",omitempty"`
 	Carry                           int      `json:",omitempty"`
 	Evidence                        []string `json:",omitempty"`
@@ -30,6 +32,9 @@ type Decision struct {
 	SignalAgeMS                     int64    `json:",omitempty"`
 }
 type client struct {
+	order    uint64
+	long     map[string]longProgress
+	behavior behavior
 	Memory   MemoryState
 	active   time.Time
 	evidence []string
@@ -53,6 +58,10 @@ type progress struct {
 	index int
 	since time.Time
 }
+type longProgress struct {
+	Index int
+	Since time.Time
+}
 
 // A sequence can advance at most one step per request and fires once per window.
 func (c *client) sequences(rules []intel.Sequence, d *Decision, now time.Time) {
@@ -67,6 +76,39 @@ func (c *client) sequences(rules []intel.Sequence, d *Decision, now time.Time) {
 	bonus := 0
 	for i, rule := range rules {
 		p := &c.progress[i]
+		if rule.Seconds > 30 {
+			// Bind saved partial matches to the exact ordered definition.
+			k := rule.Name + ":" + strings.Join(rule.Signals, ",")
+			prev := c.long[k]
+			if now.Sub(prev.Since) > time.Duration(rule.Seconds)*time.Second || now.Before(prev.Since) {
+				prev = longProgress{}
+				delete(c.long, k)
+			}
+			if prev.Index >= len(rule.Signals) {
+				continue
+			}
+			for _, sig := range d.Signals {
+				if sig != rule.Signals[prev.Index] {
+					continue
+				}
+				if prev.Index == 0 {
+					prev.Since = now
+				}
+				prev.Index++
+				if c.long == nil {
+					c.long = make(map[string]longProgress)
+				}
+				if len(c.long) < intel.MaxSequences || c.long[k].Index != 0 {
+					c.long[k] = prev
+				}
+				if prev.Index == len(rule.Signals) {
+					d.Signals = append(d.Signals, rule.Name)
+					bonus = max(bonus, rule.Weight)
+				}
+				break
+			}
+			continue
+		}
 		if p.index == len(rule.Signals) {
 			continue
 		}
@@ -285,6 +327,8 @@ func (e *Engine) Decide(r *http.Request, source string) Decision {
 		c.assets, c.refs, c.walk, c.changes, c.failures = 0, 0, 0, 0, 0
 	}
 	d := Decision{ID: c.id, State: "observe", Route: route, Source: source}
+	c.order++
+	d.order = c.order
 	d.Carry = c.score
 	add := func(s string) { c.score = min(100, c.score+e.Rules.Weights[s]); d.Signals = append(d.Signals, s) }
 	if source != "" {
@@ -294,6 +338,7 @@ func (e *Engine) Decide(r *http.Request, source string) Decision {
 		}
 	}
 	c.graph.track(r, path, ph, c.status, now, add)
+	c.behavior.track(r, path, route, ph, qh, c.status, source, c.id, now, add)
 	if !c.tool && contains(strings.ToLower(r.UserAgent()), e.Rules.Agents) {
 		add("tooling")
 		c.tool = true
@@ -414,39 +459,68 @@ func (e *Engine) Decide(r *http.Request, source string) Decision {
 		d.State = "challenge"
 	}
 	if e.Mode == "decoy" && c.score >= e.Limits.Decoy {
-		d.State = "decoy"
-		if c.score >= e.Limits.Burn {
-			d.State = "burn"
-		}
-		d.Start = !c.started
-		if d.Start {
-			d.FirstRoutes = append([]string(nil), c.firstRoutes...)
-		}
-		c.started = true
-		c.step++
-		d.Step = c.step
-		switch r.Method {
-		case "POST", "PUT", "PATCH", "DELETE":
-			c.writes++
-			d.Writes = c.writes
-		}
-		if c.interest == nil {
-			c.interest = map[string]int{}
-		}
-		if route != "other" && route != "docs" {
-			c.interest[route]++
-			if source != "" {
-				c.interest[route]++
-			}
-			if c.interest[route] >= c.interest[c.affinity] {
-				c.affinity = route
-			}
-		}
-		d.Affinity = c.affinity
+		c.divert(&d, r.Method, e.Limits.Burn)
 	}
 	return d
 }
-func (e *Engine) Feedback(id string, status int) {
+
+// Admit is the final handoff to the origin. A concurrent request may have
+// crossed the isolation threshold while the caller evaluated resource policy.
+// Never hold this lock over origin I/O or replay an already admitted write.
+func (e *Engine) Admit(d *Decision, method string) bool {
+	if e.Mode != "decoy" || d.ID == "" {
+		return true
+	}
+	c := e.byID(d.ID)
+	if c == nil {
+		return true
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.started {
+		return true
+	}
+	d.Score = c.score
+	d.Signals = append(d.Signals, "concurrent_isolation")
+	d.Evidence = append([]string(nil), c.evidence...)
+	c.divert(d, method, e.Limits.Burn)
+	return false
+}
+
+func (c *client) divert(d *Decision, method string, burn int) {
+	route, source := d.Route, d.Source
+	d.State = "decoy"
+	if c.score >= burn {
+		d.State = "burn"
+	}
+	d.Start = !c.started
+	if d.Start {
+		d.FirstRoutes = append([]string(nil), c.firstRoutes...)
+	}
+	c.started = true
+	c.step++
+	d.Step = c.step
+	d.PriorWrites = c.writes
+	switch method {
+	case "POST", "PUT", "PATCH", "DELETE":
+		c.writes++
+		d.Writes = c.writes
+	}
+	if c.interest == nil {
+		c.interest = map[string]int{}
+	}
+	if route != "other" && route != "docs" {
+		c.interest[route]++
+		if source != "" {
+			c.interest[route]++
+		}
+		if c.interest[route] >= c.interest[c.affinity] {
+			c.affinity = route
+		}
+	}
+	d.Affinity = c.affinity
+}
+func (e *Engine) byID(id string) *client {
 	e.mu.Lock()
 	c := e.clients["id:"+id]
 	if c == nil && id != "" && e.Pressure.Load() > 0 {
@@ -458,9 +532,24 @@ func (e *Engine) Feedback(id string, status int) {
 		}
 	}
 	e.mu.Unlock()
+	return c
+}
+func (e *Engine) Feedback(id string, status int) {
+	e.Complete(Decision{ID: id}, status)
+}
+
+// A slow pre-isolation response must not become the status of a newer step.
+func (e *Engine) Complete(d Decision, status int) {
+	c := e.byID(d.ID)
 	if c != nil {
 		c.mu.Lock()
-		c.status = status
+		if d.order == 0 || d.order == c.order {
+			c.status = status
+			b := &c.behavior
+			if status >= 400 && status < 500 && (b.failed.IsZero() || b.last.Sub(b.failed) > time.Hour) {
+				b.failed, b.failedPath, b.failedQuery = b.last, b.lastPath, b.lastQuery
+			}
+		}
 		c.mu.Unlock()
 	}
 }

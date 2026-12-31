@@ -21,22 +21,23 @@ const (
 
 // One record per client, regardless of how many identities share its session.
 type savedClient struct {
-	ID          string         `json:"i"`
-	Aliases     []string       `json:"a"`
-	Last        time.Time      `json:"l"`
-	Memory      MemoryState    `json:"m"`
-	Window      time.Time      `json:"w,omitzero"`
-	Score       int            `json:"s,omitempty"`
-	Started     bool           `json:"d,omitempty"`
-	Step        int            `json:"p,omitempty"`
-	Writes      int            `json:"n,omitempty"`
-	Theme       string         `json:"t,omitempty"`
-	Affinity    string         `json:"f,omitempty"`
-	Interest    map[string]int `json:"h,omitempty"`
-	FP          string         `json:"u,omitempty"`
-	FirstSignal time.Time      `json:"g,omitzero"`
-	FirstRoutes []string       `json:"r,omitempty"`
-	Evidence    []string       `json:"e,omitempty"`
+	Long        map[string]longProgress `json:"long,omitempty"`
+	ID          string                  `json:"i"`
+	Aliases     []string                `json:"a"`
+	Last        time.Time               `json:"l"`
+	Memory      MemoryState             `json:"m"`
+	Window      time.Time               `json:"w,omitzero"`
+	Score       int                     `json:"s,omitempty"`
+	Started     bool                    `json:"d,omitempty"`
+	Step        int                     `json:"p,omitempty"`
+	Writes      int                     `json:"n,omitempty"`
+	Theme       string                  `json:"t,omitempty"`
+	Affinity    string                  `json:"f,omitempty"`
+	Interest    map[string]int          `json:"h,omitempty"`
+	FP          string                  `json:"u,omitempty"`
+	FirstSignal time.Time               `json:"g,omitzero"`
+	FirstRoutes []string                `json:"r,omitempty"`
+	Evidence    []string                `json:"e,omitempty"`
 }
 
 type snapshotRef struct {
@@ -62,6 +63,7 @@ func (c *client) snapshot(last time.Time, aliases []string, now time.Time) ([]by
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	r := savedClient{ID: c.id, Aliases: aliases, Last: last, Memory: c.Memory}
+	r.Long = c.long
 	if now.Sub(last) <= 15*time.Minute {
 		r.Window, r.Score, r.Started = c.window, c.score, c.started
 		r.Step, r.Writes, r.Theme = c.step, c.writes, c.theme
@@ -167,6 +169,7 @@ func (e *Engine) Restore(dir string) error {
 			continue
 		}
 		c := &client{id: r.ID, last: r.Last, active: r.Last, Memory: r.Memory}
+		c.long = r.Long
 		if age <= 15*time.Minute {
 			c.window, c.score, c.started = r.Window, r.Score, r.Started
 			c.step, c.writes, c.theme = r.Step, r.Writes, r.Theme

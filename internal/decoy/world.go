@@ -16,9 +16,11 @@ import (
 )
 
 type View struct {
-	Busy    bool   `json:",omitempty"`
-	Profile string `json:",omitempty"`
-	Epoch   int64  `json:",omitempty"`
+	Twin     string `json:",omitempty"`
+	Revision int    `json:",omitempty"`
+	Busy     bool   `json:",omitempty"`
+	Profile  string `json:",omitempty"`
+	Epoch    int64  `json:",omitempty"`
 	engine.Decision
 	Page       int
 	Post, Head bool
@@ -34,6 +36,15 @@ type Response struct {
 
 var marker = regexp.MustCompile(`af_([0-9a-f]{24}_[a-z]+_[0-9]{1,10})_([0-9a-f]{24})`)
 var campaignID = regexp.MustCompile(`^[0-9a-f]{24}$`)
+var accessTag = regexp.MustCompile(`af_([0-9a-f]{24}_[a-z]*access_[0-9]{1,10})_[0-9a-f]{24}`)
+
+// IssuedAccess is used only on generated output, never to verify inbound data.
+func IssuedAccess(body string) string {
+	if m := accessTag.FindStringSubmatch(body); m != nil {
+		return strings.Clone(m[1])
+	}
+	return ""
+}
 
 func Source(key []byte, text string) string {
 	return sourceAt(key, text, time.Now().Unix()/900, true)
@@ -125,6 +136,11 @@ func Render(key []byte, v View) Response {
 		return Response{429, "application/json", `{"status":"maintenance","queue":"retry","retry_after":15}`}
 	}
 	v.Page = min(lastPage, max(0, v.Page))
+	if v.Twin != "" {
+		if res, ok := twinResponse(key, v); ok {
+			return res
+		}
+	}
 	if v.Profile != "" {
 		if res, ok := profileResponse(key, v); ok {
 			return res

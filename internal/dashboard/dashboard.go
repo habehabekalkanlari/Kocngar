@@ -11,7 +11,7 @@ import (
 	"github.com/saenel/ArtexFight/internal/report"
 )
 
-func New(l *report.Log, key []byte, settings any) http.Handler {
+func New(l *report.Log, key []byte, settings any, related ...func(string) any) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, _, _ := net.SplitHostPort(r.Host)
 		if (host != "localhost" && !net.ParseIP(host).IsLoopback()) || r.Method != "GET" || r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+r.Host {
@@ -25,6 +25,12 @@ func New(l *report.Log, key []byte, settings any) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		id := r.URL.Query().Get("id")
 		switch r.URL.Path {
+		case "/related":
+			if len(related) == 0 || len(id) != 24 {
+				http.NotFound(w, r)
+				return
+			}
+			json.NewEncoder(w).Encode(related[0](id))
 		case "/":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Write([]byte(ui))
@@ -119,7 +125,7 @@ line('h2',diversion(t))
 line('p',details(t))
 if(t.FirstSignalToAlertAckMS!=null)line('p','First signal to alert transport acknowledgment: '+duration(t.FirstSignalToAlertAckMS))
 else if(t.AlertsConfigured)line('p','No alert transport acknowledgment recorded.')
-for(const p of ['report','timeline']){const link=document.createElement('a');link.href='/'+p+'?id='+encodeURIComponent(id);link.textContent=p+' ';a.append(link)}m.append(a)}
+for(const p of ['report','timeline','related']){const link=document.createElement('a');link.href='/'+p+'?id='+encodeURIComponent(id);link.textContent=p+' ';a.append(link)}m.append(a)}
 if(!m.children.length)m.textContent='No campaigns recorded.'
 }async function update(){
 try{if(!document.hidden)await refresh()}catch{total.textContent='Dashboard offline · data may be stale'}

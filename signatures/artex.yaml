@@ -1,5 +1,5 @@
 version: 1
-revision: 1.1.0
+revision: 1.2.0
 agents: [artex]
 # Synthetic behavior hypothesis; independent of the agent name.
 sequences:
@@ -14,7 +14,11 @@ sequences:
   - {name: snapshot_to_panel, signals: [snapshot, panel], seconds: 10, weight: 14}
   - {name: panel_to_repository, signals: [panel, repository], seconds: 5, weight: 15}
   - {name: environment_to_schema, signals: [environment, spec, error_edit], seconds: 14, weight: 22}
-  - {name: schema_to_iteration, signals: [spec, iteration], seconds: 10, weight: 18}
+  - {name: schema_to_iteration, signals: [spec, iteration], seconds: 15, weight: 18}
+  - {name: spoof_after_enumeration, signals: [sitemap, mutation], seconds: 20, weight: 22}
+  - {name: environment_to_login, signals: [environment, login], seconds: 10, weight: 26}
+  - {name: snapshot_to_login, signals: [snapshot, login], seconds: 10, weight: 26}
+  - {name: account_burst_then_sweep, signals: [account_burst, breadth], seconds: 15, weight: 24}
   - {name: discovery_to_walking, signals: [recon, walking], seconds: 15, weight: 28}
   - {name: schema_to_breadth, signals: [spec, breadth], seconds: 12, weight: 16}
   - {name: changed_client_after_recon, signals: [recon, mutation], seconds: 6, weight: 22}

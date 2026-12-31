@@ -10,6 +10,7 @@ import (
 	"flag"
 	"fmt"
 	"github.com/saenel/ArtexFight/internal/baseline"
+	"github.com/saenel/ArtexFight/internal/correlation"
 	"github.com/saenel/ArtexFight/internal/dashboard"
 	"github.com/saenel/ArtexFight/internal/decoy"
 	"github.com/saenel/ArtexFight/internal/edge"
@@ -17,6 +18,7 @@ import (
 	"github.com/saenel/ArtexFight/internal/intel"
 	"github.com/saenel/ArtexFight/internal/inventory"
 	"github.com/saenel/ArtexFight/internal/llm"
+	"github.com/saenel/ArtexFight/internal/originpolicy"
 	"github.com/saenel/ArtexFight/internal/outbound"
 	"github.com/saenel/ArtexFight/internal/owner"
 	"github.com/saenel/ArtexFight/internal/proxy"
@@ -39,6 +41,8 @@ import (
 var version = "dev"
 
 type config struct {
+	Correlation                                               struct{ Directory, Node string }
+	OriginPolicy                                              originpolicy.Config `yaml:"origin_policy"`
 	Edge                                                      edge.Config
 	Weights                                                   map[string]int
 	LLM                                                       llm.Config `yaml:"llm"`
@@ -49,8 +53,9 @@ type config struct {
 	Trusted                                                   []netip.Prefix `yaml:"trusted_proxies"`
 	Decoy                                                     struct {
 		Profile string
-		Wait    int `yaml:"campaign_wait_seconds"`
-		Max     int `yaml:"tarpit_max_seconds"`
+		OpenAPI string `yaml:"openapi_file"`
+		Wait    int    `yaml:"campaign_wait_seconds"`
+		Max     int    `yaml:"tarpit_max_seconds"`
 		LLM     bool
 	}
 }
@@ -71,6 +76,25 @@ func serve(addr string, h http.Handler) *http.Server {
 		}
 	}()
 	return &server
+}
+
+// Shared storage may be slow. It must not block scoring or local checkpoints.
+func exchange(ctx context.Context, g *correlation.Graph, dir, node, key string) {
+	t := time.NewTicker(30 * time.Second)
+	defer t.Stop()
+	failed := false
+	for {
+		err := g.Exchange(dir, node, key)
+		if err != nil && !failed {
+			log.Print("optional correlation exchange unavailable; using local evidence")
+		}
+		failed = err != nil
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
 }
 func main() {
 	path := flag.String("config", "", "YAML file")
@@ -178,6 +202,20 @@ func main() {
 		l.ResourceWarning()
 	}
 	shield := proxy.New(u, e)
+	policy, err := originpolicy.New(c.OriginPolicy)
+	check(err)
+	if c.OriginPolicy.Enabled {
+		shield.Policy = policy.Check
+	}
+	twinRoutes := 0
+	if c.Decoy.OpenAPI != "" {
+		if twin, err := inventory.LoadTwin(c.Decoy.OpenAPI); err == nil {
+			shield.Twin = twin.Match
+			twinRoutes = twin.Count()
+		} else {
+			log.Print("cannot load optional OpenAPI structure; using synthetic profile")
+		}
+	}
 	shield.Profile = c.Decoy.Profile
 	shield.CampaignWait = time.Duration(c.Decoy.Wait) * time.Second
 	if c.Edge.Enabled {
@@ -189,7 +227,27 @@ func main() {
 	shield.Allow = c.Allowlist
 	shield.Trusted = c.Trusted
 	var model baseline.Model
-	shield.Add = func(ev report.Event) { model.Observe(ev.Decision); l.Add(ev) }
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	var graph correlation.Graph
+	shareKey := os.Getenv("ARTEXFIGHT_CORRELATION_KEY")
+	if c.Correlation.Directory != "" {
+		go exchange(ctx, &graph, c.Correlation.Directory, c.Correlation.Node, shareKey)
+	}
+	checkpoint := make(chan struct{}, 1)
+	shield.Add = func(ev report.Event) {
+		model.Observe(ev.Decision)
+		if ev.Score > 0 || ev.Source != "" {
+			graph.Observe(ev.Decision, time.Now())
+		}
+		l.Add(ev)
+		if ev.Start {
+			select {
+			case checkpoint <- struct{}{}:
+			default:
+			}
+		}
+	}
 	shield.Max = time.Duration(c.Decoy.Max) * time.Second
 	shield.Owner = os.Getenv("AF_OWNER_KEY")
 	if shield.Owner != "" && len(shield.Owner) < 32 {
@@ -207,8 +265,8 @@ func main() {
 			}
 		}
 		ui := dashboard.New(l, key, func() any {
-			return map[string]any{"mode": c.Mode, "thresholds": t, "max_seconds": c.Decoy.Max, "signatures": rules.Revisions, "profile": shield.Profile, "weights": rules.Weights, "overflow": e.Pressure.Load(), "tarpit": shield.TarpitStats(), "edge": feedback.Stats(), "baseline": model.Stats()}
-		})
+			return map[string]any{"mode": c.Mode, "thresholds": t, "max_seconds": c.Decoy.Max, "signatures": rules.Revisions, "profile": shield.Profile, "weights": rules.Weights, "overflow": e.Pressure.Load(), "tarpit": shield.TarpitStats(), "edge": feedback.Stats(), "baseline": model.Stats(), "graph": graph.Stats(), "twin_routes": twinRoutes, "origin_policy": c.OriginPolicy.Enabled && c.Mode != "observe"}
+		}, func(id string) any { return map[string]any{"local": graph.Related(id), "remote": graph.Remote(id)} })
 		servers = append(servers, serve(c.Dashboard, access.Protect(dashboard.WithBrain(ui, brain, access.Enabled()))))
 	}
 	if c.Middleware != "" {
@@ -219,8 +277,6 @@ func main() {
 		}
 		servers = append(servers, serve(c.Middleware, http.HandlerFunc(shield.Middleware)))
 	}
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer cancel()
 	servers = append(servers, serve(c.Listen, shield))
 	log.Printf("ArtexFight %s ready | mode: %s | origin: %s | alerts enabled: %t", version, c.Mode, u.Host, c.Alerts != (report.Alerts{}))
 	if c.Dashboard != "" {
@@ -233,9 +289,18 @@ func main() {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 	var pressure, dropped uint64
+	var nextCheckpoint time.Time
 	for ctx.Err() == nil {
 		select {
 		case <-ctx.Done():
+		case <-checkpoint:
+			if time.Now().After(nextCheckpoint) {
+				if e.Save("data") != nil {
+					log.Print("isolation checkpoint failed")
+					l.ResourceWarning()
+				}
+				nextCheckpoint = time.Now().Add(5 * time.Second)
+			}
 		case <-ticker.C:
 			p, d := e.Pressure.Load(), l.Dropped.Load()
 			if e.Save("data") != nil || p != pressure || d != dropped {

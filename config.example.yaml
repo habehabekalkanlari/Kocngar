@@ -8,6 +8,8 @@ thresholds: {challenge: 40, decoy: 70, burn: 90}
 alerts: {webhook: "", email: "", telegram: ""}
 decoy: {llm: false, profile: "", tarpit_max_seconds: 30, campaign_wait_seconds: 30}
 weights: {}
+origin_policy: {enabled: false}
+correlation: {directory: "", node: ""}
 edge: {enabled: false, webhook: "", ttl_seconds: 60}
 allowlist: []
 hosting: []

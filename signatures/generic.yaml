@@ -1,8 +1,14 @@
 version: 1
-revision: 1.1.0
+revision: 1.2.0
 agents: [sqlmap, nikto, nuclei, headlesschrome]
 paths: [/.env, /.git/, /wp-admin, /admin, /backup, /config., /.aws/, /dump.sql]
 weights:
+  framework_name: 0
+  account_burst: 8
+  ssrf_probe: 12
+  credential_reuse_fast: 0
+  think_burst_cadence: 0
+  dead_end_revisit: 4
   # Neutral inputs for ordered sequences. No standalone points.
   robots: 0
   sitemap: 0

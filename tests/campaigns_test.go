@@ -16,6 +16,23 @@ import (
 // Fixture words expand to requests and prior response statuses, not injected
 // signal names. Keeping expectations independent catches renamed or dead rules.
 var campaigns = map[string]string{
+	"spoof_after_enumeration":         "named sitemap change",
+	"environment_to_login":            "env signin",
+	"snapshot_to_login":               "dump signin",
+	"account_burst_then_sweep":        "burst pages",
+	"route_guess_flood":               "pages moreids",
+	"limit_then_fresh_signup":         "denied register",
+	"rotate_then_signup":              "git change register",
+	"storage_key_sweep":               "env ids",
+	"login_to_id_walk":                "signin ids",
+	"auth_flow_circuit":               "register reset denied",
+	"schema_to_internal_target":       "schema target",
+	"edits_to_internal_target":        "loop target",
+	"docs_first_recon":                "crawl",
+	"discovery_tailored_tool":         "crawl named",
+	"blocked_then_escalate":           "git change",
+	"iteration_to_rediscovery":        "loop crawl",
+	"long_campaign_auth":              "denied crawl",
 	"discovery_then_exposure":         "crawl env",
 	"crawl_to_repository":             "robots sitemap git",
 	"schema_to_environment":           "schema env",
@@ -92,6 +109,16 @@ func replayHistory(t *testing.T, rules intel.Rules, script string, normal bool) 
 	paths := map[string]string{"robots": "/robots.txt", "sitemap": "/sitemap.xml", "git": "/.git/HEAD", "schema": "/api/openapi.json", "env": "/.env", "dump": "/dump.sql", "panel": "/admin", "register": "/signup", "reset": "/reset", "signin": "/login"}
 	for _, word := range strings.Fields(script) {
 		switch word {
+		case "burst":
+			for range 3 {
+				send("POST", "/signup", 429, "")
+			}
+		case "target":
+			send("GET", "/preview?url=http%3A%2F%2Flocalhost", 400, "")
+		case "moreids":
+			for i := 100; i < 112; i++ {
+				send("GET", fmt.Sprintf("/orders/%d", i), 404, "")
+			}
 		case "crawl":
 			for _, p := range []string{"robots", "sitemap", "schema"} {
 				send("GET", paths[p], 404, "")

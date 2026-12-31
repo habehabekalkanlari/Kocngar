@@ -12,16 +12,16 @@ To tune the site without replacing packs, set a top-level mapping such as `weigh
 
 ## Reading sequence matches
 
-The four embedded packs use YAML schema `version: 1`. Their content revision, `1.1.0`, includes 40 sequences:
+The four embedded packs use YAML schema `version: 1`. Their content revision, `1.2.0`, includes 57 sequences:
 
 | Pack | Sequences | Focus |
 | --- | ---: | --- |
 | `generic.yaml` | 0 | Shared weights, path prefixes and tooling substrings |
-| `artex.yaml` | 15 | Discovery, API descriptions, repositories and sensitive paths |
-| `cairn.yaml` | 15 | Authentication flows, retries, denials and follow-up requests |
-| `autonomous.yaml` | 10 | Cross-group patterns including query edits, numeric paths, broad navigation and fingerprint changes |
+| `artex.yaml` | 19 | Discovery, API descriptions, repositories and sensitive paths |
+| `cairn.yaml` | 23 | Authentication flows, retries, denials and follow-up requests |
+| `autonomous.yaml` | 15 | Cross-group patterns including query edits, numeric paths, broad navigation and fingerprint changes |
 
-Each sequence advances at most one step per request. Signals must arrive in order within `seconds` of the first step and inside one 30-second scoring window. Intervening requests are allowed. Each sequence can finish once per window.
+Each sequence advances at most one step per request. Signals must arrive in order within `seconds` of the first step. Rules up to 30 seconds also reset with the short scoring window. Longer rules (up to 3,600 seconds) retain their own start time and progress across resets and authenticated checkpoints. Intervening requests are allowed. Each sequence can finish once per window.
 
 The engine reports every completed sequence name but adds **only the largest sequence bonus per request** on top of ordinary signal points, up to a total score of 100. For example, if `repository_to_environment` (18) and `login_to_config` (15) finish together, the bonus is 18. Neither can score again that window. Other sequences can score on later requests.
 

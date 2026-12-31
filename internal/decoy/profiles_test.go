@@ -17,6 +17,7 @@ func TestProfileResponse(t *testing.T) {
 		{"graphql", "issues", "teams", "teamId", "__typename"},
 		{"enterprise", "employees", "departments", "department_id", "email"},
 		{"cloud", "instances", "networks", "network_id", "region"},
+		{"custom", "records", "groups", "group_id", "label"},
 	} {
 		t.Run(tc.profile, func(t *testing.T) {
 			var v View
@@ -40,24 +41,30 @@ func TestProfileResponse(t *testing.T) {
 				if d["page"] != float64(want) || (d["prev"] != nil) != (want > 0) || (d["next"] != nil) != (want < lastPage) {
 					t.Fatal("invalid page bounds")
 				}
+				action := d["actions"].([]any)[0].(object)
+				if d["revision"] != float64(v.Revision) || (action["state"] == "review_required") != (v.Revision > 0) ||
+					Source(key, action["id"].(string)) == "" {
+					t.Fatal("invalid review state")
+				}
 				if tc.profile == "graphql" {
 					d = d["data"].(object)
 					d[tc.collection] = d[tc.collection].(object)["nodes"]
 				}
 				parents, rows := d[tc.parents].([]any), d[tc.collection].([]any)
-				if len(rows) != pageSize {
-					t.Fatal("wrong page size")
+				if len(rows) != pageSize || action["target"] != rows[0].(object)["id"] {
+					t.Fatal("invalid page or review target")
 				}
 				for _, item := range rows {
 					row := item.(object)
-					if !slices.Contains(parents, row[tc.ref]) || row[tc.field] == nil {
+					if !slices.Contains(parents, row[tc.ref]) || row[tc.field] == nil ||
+						Source(key, row[tc.ref].(string)) == "" || Source(key, row["id"].(string)) == "" {
 						t.Fatal("missing relationship or profile field")
 					}
 				}
 				return parents, rows[0].(object)["id"].(string)
 			}
 			parents, first := read("api", -1, 0)
-			v.Step, v.Verb = 7, "GET"
+			v.Step, v.Verb, v.Revision = 7, "GET", 3
 			admin, same := read("admin", 0, 0)
 			last, other := read("other", int(^uint(0)>>1), lastPage)
 			if !slices.Equal(parents, admin) || !slices.Equal(parents, last) || first != same || first == other {

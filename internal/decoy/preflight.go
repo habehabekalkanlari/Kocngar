@@ -57,6 +57,13 @@ func CheckIsolation(key []byte, forbidden ...string) error {
 		}
 	}
 	v.Profile = ""
+	for _, kind := range []string{"collection", "identity", "action", "item"} {
+		v.Twin = kind
+		if err := checkResponse(Render(key, v), needles); err != nil {
+			return err
+		}
+	}
+	v.Twin = ""
 	v.ID, v.State, v.Signals = probe, probe, []string{probe}
 	v.FirstRoutes, v.Theme = []string{probe}, probe
 	for _, route := range []string{"repo", "admin", "approval", "backup", "config", "manifest", "history", "staging", "archive", "api", "docs", "other"} {

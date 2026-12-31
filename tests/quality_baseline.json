@@ -1,0 +1,9 @@
+{
+  "preview": "v0.2.0-preview.2",
+  "attackTrials": 32,
+  "diverted": {"unknown": 32, "generic": 32, "anonymous": 32, "ARTEX": 32, "Cairn": 32},
+  "normalTrials": 220,
+  "impacted": {"browse": 0, "bots": 0, "account-retries": 0, "admin": 0, "checkout": 0},
+  "followups": 480,
+  "originCalls": 0
+}

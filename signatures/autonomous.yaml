@@ -1,5 +1,5 @@
 version: 1
-revision: 1.1.0
+revision: 1.2.0
 # Cross-family hypotheses. No client name required.
 sequences:
   - {name: repeated_error_exploration, signals: [iteration, iteration], seconds: 7, weight: 24}
@@ -9,6 +9,11 @@ sequences:
   - {name: broad_scan_to_sensitive, signals: [breadth, sensitive], seconds: 8, weight: 14}
   - {name: chain_across_services, signals: [environment, panel, snapshot], seconds: 15, weight: 18}
   - {name: tool_then_parameter_loop, signals: [tooling, iteration, error_edit], seconds: 12, weight: 16}
-  - {name: repeated_identity_changes, signals: [mutation, mutation], seconds: 6, weight: 20}
+  - {name: repeated_identity_changes, signals: [mutation, mutation], seconds: 30, weight: 20}
+  - {name: docs_first_recon, signals: [robots, sitemap, spec], seconds: 15, weight: 4}
+  - {name: discovery_tailored_tool, signals: [recon, tooling], seconds: 30, weight: 18}
+  - {name: blocked_then_escalate, signals: [sensitive, mutation], seconds: 20, weight: 20}
+  - {name: iteration_to_rediscovery, signals: [iteration, recon], seconds: 3600, weight: 14}
+  - {name: long_campaign_auth, signals: [auth_failures, recon], seconds: 3600, weight: 14}
   - {name: query_to_snapshot, signals: [iteration, snapshot], seconds: 8, weight: 20}
   - {name: reentry_after_marker, signals: [canary, sensitive], seconds: 15, weight: 10}

@@ -1,5 +1,5 @@
 version: 1
-revision: 1.1.0
+revision: 1.2.0
 agents: [cairn]
 # Synthetic behavior hypothesis; independent of the agent name.
 sequences:
@@ -13,7 +13,15 @@ sequences:
   - {name: login_to_config, signals: [login, environment], seconds: 5, weight: 15}
   - {name: denied_to_repository, signals: [auth_retry, repository], seconds: 10, weight: 18}
   - {name: repeated_denial_to_panel, signals: [auth_failures, panel], seconds: 10, weight: 16}
-  - {name: auth_then_mutation, signals: [auth_failures, mutation], seconds: 9, weight: 16}
+  - {name: auth_then_mutation, signals: [auth_failures, mutation], seconds: 15, weight: 20}
+  - {name: route_guess_flood, signals: [breadth, walking], seconds: 15, weight: 26}
+  - {name: limit_then_fresh_signup, signals: [auth_failures, signup], seconds: 20, weight: 22}
+  - {name: rotate_then_signup, signals: [mutation, signup], seconds: 20, weight: 20}
+  - {name: storage_key_sweep, signals: [sensitive, walking], seconds: 20, weight: 24}
+  - {name: login_to_id_walk, signals: [login, walking], seconds: 15, weight: 24}
+  - {name: auth_flow_circuit, signals: [signup, reset, login, auth_failures], seconds: 30, weight: 18}
+  - {name: schema_to_internal_target, signals: [spec, ssrf_probe], seconds: 30, weight: 18}
+  - {name: edits_to_internal_target, signals: [iteration, ssrf_probe], seconds: 30, weight: 22}
   - {name: panel_then_mutation, signals: [panel, mutation, error_edit], seconds: 10, weight: 20}
   - {name: repeated_denial_to_edits, signals: [auth_failures, iteration], seconds: 12, weight: 18}
   - {name: reset_then_error_loop, signals: [reset, iteration, iteration], seconds: 15, weight: 18}

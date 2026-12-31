@@ -77,7 +77,7 @@ func Load(dir fs.FS) (Rules, error) {
 	}
 	names := map[string]bool{}
 	for _, seq := range r.Sequences {
-		if _, collision := r.Weights[seq.Name]; collision || names[seq.Name] || seq.Name == "" || len(seq.Name) > 48 || len(seq.Signals) < 2 || len(seq.Signals) > 6 || seq.Seconds < 1 || seq.Seconds > 30 || seq.Weight < 1 || seq.Weight > 100 {
+		if _, collision := r.Weights[seq.Name]; collision || names[seq.Name] || seq.Name == "" || len(seq.Name) > 48 || len(seq.Signals) < 2 || len(seq.Signals) > 6 || seq.Seconds < 1 || seq.Seconds > 3600 || seq.Weight < 1 || seq.Weight > 100 {
 			return r, fmt.Errorf("invalid or repeated sequence %q", seq.Name)
 		}
 		names[seq.Name] = true

@@ -52,7 +52,7 @@ func TestLoadInvalidSequence(t *testing.T) {
 		{"too many signals", "recon, sensitive", "recon, sensitive, recon, sensitive, recon, sensitive, recon"},
 		{"unknown signal", "sensitive", "missing"},
 		{"short window", "10", "0"},
-		{"long window", "10", "31"},
+		{"long window", "10", "3601"},
 		{"zero weight", "20", "0"},
 		{"excess weight", "20", "101"},
 		{"unknown field", "weight: 20", "weight: 20, typo: 1"},

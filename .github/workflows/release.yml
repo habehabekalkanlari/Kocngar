@@ -19,6 +19,14 @@ jobs:
       - run: go mod verify
       - run: go vet ./...
       - run: go test -race ./...
+      - name: Compare defense quality with the published baseline
+        shell: bash
+        run: |
+          echo '## Controlled defense validation' >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          go test -v -count=1 -run 'TestValidation|TestQuarantine|TestConcurrent' ./tests | tee quality.txt
+          cat quality.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
       - run: go test -run '^$' -fuzz '^FuzzRender$' -fuzztime=3s ./internal/decoy
       - run: go test -run '^$' -fuzz '^FuzzSource$' -fuzztime=3s ./internal/decoy
       - run: go test -run '^$' -fuzz '^FuzzStripMetadata$' -fuzztime=3s ./internal/proxy
@@ -30,6 +38,7 @@ jobs:
       - run: go build -o artexfight ./cmd/artexfight
       - run: python3 tests/demo.py ./artexfight
       - run: python3 tests/defaults.py ./artexfight
+      - run: python3 tests/recovery.py ./artexfight
       - run: python3 tests/brain_demo.py ./artexfight
       - run: docker compose config -q
       - name: Verify image starts and forwards to a private origin
@@ -90,5 +99,11 @@ jobs:
             docker tag "$image:$GITHUB_REF_NAME" "$image:latest"
             docker push "$image:latest"
           fi
+          notes="$RUNNER_TEMP/notes.md"
+          if [[ -f "docs/releases/$GITHUB_REF_NAME.md" ]]; then
+            cat "docs/releases/$GITHUB_REF_NAME.md" > "$notes"
+          fi
+          printf '\nContainer: `%s` (Linux amd64). Signed image: `%s`.\n\n' "$image:$GITHUB_REF_NAME" "$image@$digest" >> "$notes"
+          echo "[Verify downloads and image]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/verification.md) · [Defense validation]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)" >> "$notes"
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "ArtexFight $GITHUB_REF_NAME" \
-            --notes "Container: $image:$GITHUB_REF_NAME (Linux amd64). Signed image: $image@$digest. [Verify downloads and image]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/verification.md)." "${flags[@]}"
+            --notes-file "$notes" "${flags[@]}"

@@ -1,0 +1,68 @@
+name: Endurance
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+    inputs:
+      soak:
+        description: Run six serial four-hour soak shards (24 runner-hours plus setup)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.x'
+      - run: go test ./...
+      - if: runner.os == 'Linux'
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {pkg: decoy, target: FuzzRender}
+          - {pkg: decoy, target: FuzzSource}
+          - {pkg: proxy, target: FuzzStripMetadata}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.x'
+      - run: go test -run '^$' -fuzz '^${{ matrix.target }}$' -fuzztime=30m -timeout=35m ./internal/${{ matrix.pkg }}
+  # Hosted jobs stop at 6h. Serial shards give 24h of traffic on success;
+  # scheduling gaps are possible, order is unspecified, and each fresh VM
+  # resets process state, so leaks spanning more than 4h may go undetected.
+  soak:
+    if: github.event_name == 'workflow_dispatch' && inputs.soak
+    runs-on: ubuntu-latest
+    timeout-minutes: 270
+    strategy:
+      max-parallel: 1
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.x'
+      - run: go test -v -count=1 -timeout=4h10m -run '^TestDecoySoak$' ./tests
+        env:
+          AF_SOAK_DURATION: 4h

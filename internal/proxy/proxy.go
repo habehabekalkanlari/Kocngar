@@ -21,6 +21,8 @@ import (
 )
 
 type Shield struct {
+	Policy       func(engine.Decision, string, bool, time.Time) (int, string)
+	Twin         func(method, path string) (string, bool)
 	renderSlots  chan struct{}
 	Profile      string
 	limits       tarpitLimits
@@ -55,6 +57,7 @@ func New(target *url.URL, e *engine.Engine) *Shield {
 }
 
 type recorder struct {
+	private bool
 	http.ResponseWriter
 	code      int
 	committed bool
@@ -66,6 +69,11 @@ func (w *recorder) WriteHeader(code int) {
 		return
 	}
 	if code >= 200 || code == 101 {
+		if w.private {
+			w.Header().Set("Cache-Control", "private, no-store")
+			w.Header().Del("CDN-Cache-Control")
+			w.Header().Del("Surrogate-Control")
+		}
 		w.code = code
 		w.committed = true
 	}
@@ -105,7 +113,7 @@ func stripMetadata(h http.Header) {
 	for name := range h {
 		key := strings.ReplaceAll(strings.ToLower(name), "_", "-")
 		switch key {
-		case "af-edge-asn", "af-edge-ja4", "forwarded", "via", "x-real-ip", "x-af-peer", "client-ip", "x-client-ip",
+		case "af-authorized", "af-edge-asn", "af-edge-ja4", "forwarded", "via", "x-real-ip", "x-af-peer", "client-ip", "x-client-ip",
 			"x-proxyuser-ip", "x-envoy-external-address", "x-azure-clientip", "x-appengine-user-ip",
 			"x-host", "x-scheme", "x-forwarded", "x-proxy-url", "front-end-https",
 			"true-client-ip", "cf-connecting-ip", "cf-connecting-ipv6", "fastly-client-ip",
@@ -172,9 +180,9 @@ func (s *Shield) prepare(r *http.Request, local bool) bool {
 
 func (s *Shield) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var attrs http.Header
-	if s.Edge != nil && engine.Matches(engine.IP(r), s.Trusted) {
+	if (s.Edge != nil || s.Policy != nil) && engine.Matches(engine.IP(r), s.Trusted) {
 		attrs = http.Header{}
-		for _, name := range []string{"AF-Edge-ASN", "AF-Edge-JA4"} {
+		for _, name := range []string{"AF-Edge-ASN", "AF-Edge-JA4", "AF-Authorized"} {
 			if values := r.Header.Values(name); len(values) == 1 {
 				attrs.Set(name, values[0])
 			}
@@ -263,11 +271,23 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 	default:
 		method = "OTHER"
 	}
+	policyCode := 0
+	if d.State == "observe" && s.Engine.Mode != "observe" && s.Policy != nil {
+		code, reason := s.Policy(d, r.URL.Path, attrs.Get("AF-Authorized") == "1", time.Now())
+		if code != 0 {
+			policyCode = code
+			d.State = "challenge"
+			d.Signals = append(d.Signals, reason)
+		}
+	}
+	if d.State == "observe" {
+		s.Engine.Admit(&d, method)
+	}
 	ev := report.Event{View: decoy.View{Decision: d, Page: page, Post: method == "POST", Head: method == "HEAD"}, Method: method, At: time.Now().UTC(), PathHash: engine.Hash(key, r.URL.Path)}
-	rw := &recorder{ResponseWriter: w, code: 200}
+	rw := &recorder{ResponseWriter: w, code: 200, private: d.State != "observe" || bypass || strip || d.Score > 0 && s.Engine.Mode != "observe"}
 	defer func() {
 		ev.Status = rw.code
-		s.Engine.Feedback(d.ID, rw.code)
+		s.Engine.Complete(d, rw.code)
 		if s.Add != nil {
 			s.Add(ev)
 		}
@@ -284,14 +304,23 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; form-action 'self'; frame-ancestors 'none'")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if d.State == "challenge" {
+		if policyCode == 403 {
+			http.Error(rw, "Authorization required.", 403)
+			return
+		}
 		w.Header().Set("Retry-After", "30")
 		http.Error(rw, "Request paused. Please retry later.", 429)
 		return
 	}
 	if s.Edge != nil && attrs != nil {
+		attrs.Del("AF-Authorized")
 		s.Edge(&http.Request{Header: attrs}, d, true)
 	}
 	ev.Profile, ev.Epoch = s.Profile, ev.At.Unix()/900
+	ev.Revision = d.PriorWrites
+	if s.Twin != nil {
+		ev.Twin, _ = s.Twin(method, r.URL.Path)
+	}
 	if d.Writes > 0 {
 		ev.Verb, ev.WriteStep = method, d.Writes
 		ev.Mutation = mutation(r.URL.Path)
@@ -311,6 +340,9 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 		w.Header().Set("Referrer-Policy", "no-referrer")
 	}
 	s.deliver(rw, r, &ev, response)
+	if method == "GET" && rw.code == 200 {
+		s.Engine.RememberAccess(d.ID, decoy.IssuedAccess(response.Body))
+	}
 }
 
 func (s *Shield) render(key []byte, ev *report.Event) decoy.Response {
