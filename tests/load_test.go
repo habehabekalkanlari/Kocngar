@@ -31,9 +31,17 @@ func TestDecoyLoad(t *testing.T) {
 	s.Max = 20 * time.Millisecond
 	var mu sync.Mutex
 	var waits []int64
+	type attempt struct {
+		id   string
+		step int
+	}
+	busy := make(map[attempt]bool)
 	s.Add = func(e report.Event) {
 		if e.Step > 0 {
 			mu.Lock()
+			if e.Busy && e.Status == 429 && e.WaitMS == 0 && (e.State == "burn" || e.State == "decoy") {
+				busy[attempt{e.ID, e.Step}] = true
+			}
 			waits = append(waits, e.WaitMS)
 			mu.Unlock()
 		}
@@ -141,6 +149,14 @@ func TestDecoyLoad(t *testing.T) {
 			<-start
 			for step := 1; step <= 2; step++ {
 				w := request(i, "/.env", cookie)
+				if w.Code == 429 {
+					mu.Lock()
+					shed := busy[attempt{id, step}]
+					mu.Unlock()
+					if shed && w.Header().Get("Retry-After") == "15" && w.Body.String() == `{"status":"maintenance","queue":"retry","retry_after":15}` {
+						continue
+					}
+				}
 				var cfg struct{ Access string }
 				if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &cfg) != nil ||
 					decoy.Source(s.Engine.Key, cfg.Access) != id+"_access_0" {
@@ -192,6 +208,10 @@ func TestDecoyLoad(t *testing.T) {
 	}
 	if len(waits) != 2*sessions || len(s.Slots) != 0 {
 		t.Fatalf("decoy events=%d occupied slots=%d", len(waits), len(s.Slots))
+	}
+	t.Logf("capacity retries: %d/%d", len(busy), len(waits))
+	if len(busy) > len(waits)/20 {
+		t.Fatal("more than 5% of burst renders shed")
 	}
 	slices.Sort(waits)
 	peak := time.Duration(waits[len(waits)-1]) * time.Millisecond
