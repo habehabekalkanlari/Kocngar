@@ -40,7 +40,7 @@ In this six-request simulation, two requests reached the application, one got a 
 For Linux x86-64 containers, including Docker Desktop on Intel/AMD hosts. Run on a test machine with an app reachable on host port 3000. This command binds both ports to loopback for evaluation. No Git, compiler or account is needed.
 
 ```sh
-docker run -d --name artexfight --restart unless-stopped --add-host host.docker.internal:host-gateway -e UPSTREAM=http://host.docker.internal:3000 -e AF_DASHBOARD=:9090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:9090:9090 -v artexfight-data:/data ghcr.io/saenel/artexfight:v0.2.0-preview.1
+docker run -d --name artexfight --restart unless-stopped --add-host host.docker.internal:host-gateway -e UPSTREAM=http://host.docker.internal:3000 -e AF_DASHBOARD=:9090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:9090:9090 -v artexfight-data:/data ghcr.io/saenel/artexfight:v0.2.0-preview.2
 ```
 
 Open [your site through the shield](http://127.0.0.1:8080) and [the dashboard](http://127.0.0.1:9090). For the dashboard, sign in as `owner` with the password from `docker exec artexfight cat /data/dashboard.key`. Check `docker logs artexfight` if the site doesn't load. Stop and remove the test container with `docker rm -f artexfight`; the named data volume remains. Pick **one** installation method to avoid port conflicts.

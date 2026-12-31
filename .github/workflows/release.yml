@@ -39,7 +39,8 @@ jobs:
           docker run -d --network smoke --name origin nginx:alpine
           docker run -d --network smoke --name shield -e UPSTREAM=http://origin:80 \
             -p 127.0.0.1:8080:8080 artexfight:test
-          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/ | grep 'Welcome to nginx'
+          trap 'docker logs shield; docker logs origin' ERR
+          curl --retry 8 --retry-all-errors --retry-delay 1 --max-time 4 -fsS http://127.0.0.1:8080/ | grep 'Welcome to nginx'
       - name: Verify independent Nginx fallback after shield outage
         run: sh tests/failover.sh
   release:
