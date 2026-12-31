@@ -13,5 +13,6 @@ for os in linux darwin windows; do
       -ldflags="-s -w -X main.version=$version" -o "dist/$name" ./cmd/artexfight
   done
 done
+cat LICENSE licenses/Go-LICENSE licenses/YAML-LICENSE licenses/YAML-NOTICE > dist/NOTICES.txt
 cd dist
-sha256sum artexfight-* > SHA256SUMS
+sha256sum artexfight-* NOTICES.txt > SHA256SUMS

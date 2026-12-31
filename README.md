@@ -6,7 +6,9 @@ An HTTP reverse proxy for site owners who want to spot automated reconnaissance,
 
 [Quick start](#quick-start) · [Downloads](#binary-downloads) · [Configuration](#configuration) · [Dashboard](#dashboard-and-alerts) · [Docs](#docs) · [Caution](#caution)
 
-**Defensive preview · [MIT](LICENSE) · Go · No account or telemetry required**
+**Free and open source · [MIT License](LICENSE) · Go · Defensive preview**
+
+Anyone can inspect, self-host, modify and redistribute ArtexFight, including for commercial use, under the MIT terms. No subscription, license server, cloud account or default telemetry. [Read the source](cmd/artexfight/main.go) · [Review the signatures](signatures/) · [Build it yourself](#build-from-source-and-run-the-isolated-demo) · [Contribute](CONTRIBUTING.md)
 
 ArtexFight sits between your existing site and its visitors. Keep your application, authentication system and WAF. One Go process runs the proxy, risk engine, decoy generator and dashboard. It stores events locally and needs no external database, AI service or frontend build.
 
@@ -18,6 +20,18 @@ ArtexFight sits between your existing site and its visitors. Keep your applicati
 In this six-request simulation, two requests reached the application, one got a challenge, and three went to the decoy. The client reused a synthetic token. **Zero requests reached the application after diversion.** This is a local test, not a field detection rate.
 
 ## Quick start
+
+### One command: prebuilt Docker image
+
+For Linux x86-64 containers, including Docker Desktop on Intel/AMD hosts. Run on a test machine with an app reachable on host port 3000. This command binds both ports to loopback for evaluation. No Git, compiler or account is needed.
+
+```sh
+docker run -d --name artexfight --restart unless-stopped --add-host host.docker.internal:host-gateway -e UPSTREAM=http://host.docker.internal:3000 -e AF_DASHBOARD=:9090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:9090:9090 -v artexfight-data:/data ghcr.io/saenel/artexfight:v0.1.0-preview.2
+```
+
+Open [your site through the shield](http://127.0.0.1:8080) and [the dashboard](http://127.0.0.1:9090). Check `docker logs artexfight` if the site doesn't load. Stop and remove the test container with `docker rm -f artexfight`; the named data volume remains. Pick **one** installation method to avoid port conflicts.
+
+**Offline installation:** transfer the [release assets](https://github.com/saenel/ArtexFight/releases) and verify `SHA256SUMS`. Run `docker load -i artexfight-image-linux-amd64.tar.gz`, then use the command above with the matching version tag. For ARM machines, use a native [binary](#binary-downloads) or build locally.
 
 ### Docker Compose
 
@@ -63,7 +77,7 @@ Keep the dashboard network isolated. Other containers on the same bridge can rea
 
 </details>
 
-### Docker without Compose
+### Build your own image
 
 From the cloned repository, build the local image first. The `:local` tag does not require a published Docker Hub image.
 
@@ -212,6 +226,8 @@ See [ArtexFight-SPEC.md](ArtexFight-SPEC.md) for the project goals, acceptance c
 |---|---|
 | [Architecture](docs/architecture.md) | Traffic flow and isolation boundaries |
 | [Operator guide](docs/operations.md) | Docker, Nginx, Cloudflare, failover, owner bypass and data handling |
+| [Organization rollout](docs/rollout.md) | Stage, validate and roll back a deployment |
+| [Incident triage](docs/triage.md) | Investigate campaign and canary alerts |
 | [Detection](docs/detection.md) | Session identity, risk signals and signature tuning |
 | [Synthetic world](docs/decoys.md) | Generated content, markers, timing limits and replay |
 | [Middleware](docs/operations.md#middleware) | Optional [Express](examples/express.cjs), [FastAPI](examples/fastapi_app.py) and [Flask](examples/flask_app.py) integrations |
@@ -232,4 +248,6 @@ See [ArtexFight-SPEC.md](ArtexFight-SPEC.md) for the project goals, acceptance c
 
 ## License and community
 
-Released under the [MIT License](LICENSE). Open an [issue](https://github.com/saenel/ArtexFight/issues) with a synthetic reproduction for usability problems or false positives. Report security issues [privately](https://github.com/saenel/ArtexFight/security/advisories/new).
+Released under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions of the software. [Third-party licenses](licenses/) apply to bundled dependencies.
+
+Open an [issue](https://github.com/saenel/ArtexFight/issues) with a synthetic reproduction for usability problems or false positives. Report security issues [privately](https://github.com/saenel/ArtexFight/security/advisories/new).

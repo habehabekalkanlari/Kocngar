@@ -10,5 +10,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}"
 FROM alpine:3.23
 RUN apk add --no-cache ca-certificates && mkdir /data && chown 65532 /data
 COPY --from=build /shield /shield
+COPY LICENSE /licenses/ArtexFight-LICENSE
+COPY licenses/ /licenses/
 USER 65532:65532
 ENTRYPOINT ["/shield"]
