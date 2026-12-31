@@ -2,6 +2,8 @@
 
 **They came to hunt. They got trapped.**
 
+![ArtexFight: an autonomous attack agent trapped in a red laser cage. Detect. Deceive. Burn.](docs/banner.jpg)
+
 An HTTP reverse proxy for site owners who want to spot automated reconnaissance, divert suspicious sessions into a synthetic application, and see what happened next.
 
 [Quick start](#quick-start) · [Downloads](#binary-downloads) · [Configuration](#configuration) · [Dashboard](#dashboard-and-alerts) · [Docs](#docs) · [Caution](#caution)
@@ -9,6 +11,8 @@ An HTTP reverse proxy for site owners who want to spot automated reconnaissance,
 **Free and open source · [MIT License](LICENSE) · Go · Defensive preview**
 
 Anyone can inspect, self-host, modify and redistribute ArtexFight, including for commercial use, under the MIT terms. No subscription, license server, cloud account or default telemetry. [Read the source](cmd/artexfight/main.go) · [Review the signatures](signatures/) · [Build it yourself](#build-from-source-and-run-the-isolated-demo) · [Contribute](CONTRIBUTING.md)
+
+![Detect. Deceive. Burn. Behavioral scoring, an adaptive fake world, and burned attacker time and tokens.](docs/three-steps.jpg)
 
 ArtexFight sits between your existing site and its visitors. Keep your application, authentication system and WAF. One Go process runs the proxy, risk engine, decoy generator and dashboard. It stores events locally and needs no external database, AI service or frontend build.
 
@@ -155,6 +159,8 @@ trusted_proxies: []
 
 ## What happens to a request?
 
+![How ArtexFight sits in front of your site: clean traffic passes to the real site, attack agents are diverted into a decoy world. Fail open if ArtexFight stops.](docs/architecture.jpg)
+
 ```text
 Visitor → HTTPS edge → ArtexFight → score → existing application
                │                      ├──→ retry challenge
@@ -174,6 +180,8 @@ Visitor → HTTPS edge → ArtexFight → score → existing application
 The proxy combines request sequences with recent response status, client headers and a signed session cookie. A keyed marker links a reused decoy value to the campaign that received it. Only traffic coming back through the shield can trigger that signal. No implants, client-side scripts, real credential checks or callbacks to visitors.
 
 ## Dashboard and alerts
+
+![What the owner sees: time burned, decoy share, real-surface requests after detection, and alert speed.](docs/metrics.jpg)
 
 The [dashboard](http://127.0.0.1:9090) refreshes every ten seconds. Each campaign shows the highest score, the number of requests diverted, marker hits and measured waiting time. Select **report** for a readable summary or **timeline** for JSON. The campaign list focuses on diversions and canary hits. Observe-only scores remain in the daily logs.
 
