@@ -1,0 +1,32 @@
+version: 1
+revision: 1.2.0
+# Turkish-language routes and backup/config probes.
+paths:
+  - /.env.production
+  - /.env.bak
+  - /wp-config.php
+  - /config.php
+  - /.git/config
+  - /phpinfo.php
+  - /info.php
+  - /yedek.zip
+  - /yedek.sql
+  - /veritabani.sql
+  - /db.sql
+  - /backup.sql
+  - /site.zip
+  - /www.zip
+  - /public_html.zip
+  - /phpmyadmin
+  - /pma
+  - /adminer.php
+  - /cpanel
+  - /webmail
+  - /wp-login.php
+  - /xmlrpc.php
+  - /shell.php
+sequences:
+  - {name: yedek_then_giris, signals: [snapshot, login], seconds: 10, weight: 18}
+  - {name: panel_then_environment, signals: [panel, environment], seconds: 8, weight: 16}
+  - {name: giris_then_panel, signals: [login, panel], seconds: 6, weight: 16}
+  - {name: environment_then_yonetim, signals: [environment, panel], seconds: 8, weight: 18}

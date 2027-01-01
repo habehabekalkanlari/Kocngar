@@ -31,6 +31,7 @@ type Decision struct {
 	Start                           bool
 	FirstRoutes                     []string `json:",omitempty"`
 	SignalAgeMS                     int64    `json:",omitempty"`
+	path                            string
 }
 type client struct {
 	game     *games.State
@@ -77,6 +78,11 @@ func (c *client) sequences(rules []intel.Sequence, d *Decision, now time.Time) {
 	// apply only the strongest bonus on a single step.
 	bonus := 0
 	for i, rule := range rules {
+		// A signed-in administrator visiting the legacy /admin page is not a
+		// login-to-panel takeover sequence.
+		if rule.Name == "giris_then_panel" && (d.path == "/admin" || d.path == "/admin/" || d.path == "/wp-admin" || d.path == "/wp-admin/") {
+			continue
+		}
 		p := &c.progress[i]
 		if rule.Seconds > 30 {
 			// Bind saved partial matches to the exact ordered definition.
@@ -180,6 +186,22 @@ func contains(s string, list []string) bool {
 
 var number = regexp.MustCompile(`/[0-9]+(/|$)`)
 
+// pathMatches treats configured prefixes as path boundaries, so short probes
+// such as /pma do not catch legitimate routes such as /pmap or /pma-magaza.
+func pathMatches(path, prefix string) bool {
+	if !strings.HasPrefix(path, prefix) {
+		return false
+	}
+	if prefix == "/admin" || prefix == "/wp-admin" {
+		return path == prefix || path == prefix+"/"
+	}
+	if path == prefix || strings.HasSuffix(prefix, "/") || strings.HasSuffix(prefix, ".") {
+		return true
+	}
+	rest := path[len(prefix):]
+	return strings.HasPrefix(rest, "/") || strings.HasPrefix(rest, ".")
+}
+
 func Route(p string) string {
 	switch {
 	case strings.HasPrefix(p, "/staging"):
@@ -230,6 +252,16 @@ func feature(p string) string {
 		return "login"
 	case "/reset", "/password-reset", "/forgot-password":
 		return "reset"
+	case "/yonetim", "/yonetici", "/panel", "/admin-panel":
+		return "panel"
+	case "/giris", "/uye-girisi", "/kullanici-girisi", "/oturum-ac":
+		return "login"
+	case "/kayit", "/uye-ol", "/kaydol":
+		return "signup"
+	case "/sifremi-unuttum", "/sifre-sifirla", "/parola-sifirla":
+		return "reset"
+	case "/yedek", "/yedekler":
+		return "snapshot"
 	}
 	return ""
 }
@@ -328,7 +360,7 @@ func (e *Engine) Decide(r *http.Request, source string) Decision {
 		c.auth = map[string]bool{}
 		c.assets, c.refs, c.walk, c.changes, c.failures = 0, 0, 0, 0, 0
 	}
-	d := Decision{ID: c.id, State: "observe", Route: route, Source: source}
+	d := Decision{ID: c.id, State: "observe", Route: route, Source: source, path: path}
 	c.order++
 	d.order = c.order
 	d.Carry = c.score
@@ -353,7 +385,7 @@ func (e *Engine) Decide(r *http.Request, source string) Decision {
 		c.seen[ph] = true
 		sensitive := false
 		for _, prefix := range e.Rules.Paths {
-			if strings.HasPrefix(path, prefix) && !((prefix == "/admin" || prefix == "/wp-admin") && path != prefix && path != prefix+"/") {
+			if pathMatches(path, prefix) {
 				sensitive = true
 				break
 			}

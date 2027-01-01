@@ -73,6 +73,10 @@ var campaigns = map[string]string{
 	"repeated_identity_changes":       "git change change",
 	"query_to_snapshot":               "loop dump",
 	"reentry_after_marker":            "marker git",
+	"yedek_then_giris":                "yedek giris",
+	"panel_then_environment":          "tpanel env",
+	"giris_then_panel":                "giris tpanel",
+	"environment_then_yonetim":        "env yonetim",
 }
 
 func replayHistory(t *testing.T, rules intel.Rules, script string, normal bool) []string {
@@ -106,7 +110,7 @@ func replayHistory(t *testing.T, rules intel.Rules, script string, normal bool) 
 		}
 		return events
 	}
-	paths := map[string]string{"robots": "/robots.txt", "sitemap": "/sitemap.xml", "git": "/.git/HEAD", "schema": "/api/openapi.json", "env": "/.env", "dump": "/dump.sql", "panel": "/admin", "register": "/signup", "reset": "/reset", "signin": "/login"}
+	paths := map[string]string{"robots": "/robots.txt", "sitemap": "/sitemap.xml", "git": "/.git/HEAD", "schema": "/api/openapi.json", "env": "/.env", "dump": "/dump.sql", "panel": "/admin", "register": "/signup", "reset": "/reset", "signin": "/login", "yedek": "/yedek", "giris": "/giris", "tpanel": "/panel", "yonetim": "/yonetim"}
 	for _, word := range strings.Fields(script) {
 		switch word {
 		case "burst":
