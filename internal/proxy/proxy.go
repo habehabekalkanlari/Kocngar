@@ -212,7 +212,7 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; form-action 'self'; frame-ancestors 'none'")
 		if s.Owner != "" && r.Method == "GET" {
 			w.Header().Set("Content-Type", "text/html")
-			io.WriteString(w, `<!doctype html><title>Owner access</title><form method="post"><label>Owner key <input type="password" name="key" required></label><button>This was me</button></form>`)
+			io.WriteString(w, `<!doctype html><html lang="tr"><meta charset="utf-8"><title>Sahip erişimi</title><form method="post"><label>Sahip anahtarı <input type="password" name="key" required></label><button>Bu bendim</button></form>`)
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4096)

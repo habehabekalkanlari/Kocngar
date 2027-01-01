@@ -67,7 +67,7 @@ func TestShadowWrites(t *testing.T) {
 	_, events = l.Read("a")
 	var out strings.Builder
 	Describe(&out, s, events)
-	for _, text := range []string{"Shadow writes: 7", "auth (3)", "mutation=checkout verb=POST write_step=4"} {
+	for _, text := range []string{"Gölge yazma: 7", "auth (3)", "mutation=checkout verb=POST write_step=4"} {
 		if !strings.Contains(out.String(), text) {
 			t.Fatal(out.String())
 		}
@@ -98,8 +98,8 @@ func TestCampaignAdvisory(t *testing.T) {
 	}
 	var out strings.Builder
 	Describe(&out, s, nil)
-	metrics, advisory, ok := strings.Cut(out.String(), "\nUntrusted AI advisory: ")
-	if !ok || !strings.Contains(metrics, "Requests delayed: 1") || !strings.Contains(metrics, "2 of 2 observed requests diverted") ||
+	metrics, advisory, ok := strings.Cut(out.String(), "\nGüvenilmeyen yapay zeka danışmanlığı: ")
+	if !ok || !strings.Contains(metrics, "Geciktirilen istek: 1") || !strings.Contains(metrics, "2 / 2 gözlemlenen istek saptırıldı") ||
 		!strings.Contains(advisory, `Possible probe.\n\x1b[2JFake metrics`) {
 		t.Fatal(out.String())
 	}
@@ -151,7 +151,7 @@ func TestBudgetWarning(t *testing.T) {
 	l.BudgetWarning()
 	select {
 	case got := <-body:
-		if got != `{"message":"LLM budget has reached 80%."}` {
+		if got != `{"message":"LLM bütçesi %80'e ulaştı."}` {
 			t.Fatalf("unexpected warning: %s", got)
 		}
 	default:
@@ -198,7 +198,7 @@ func TestDecisionOrderAndWeeklyTotals(t *testing.T) {
 	}
 	var out strings.Builder
 	Describe(&out, s, nil)
-	for _, want := range []string{"3 of 6 observed requests diverted (50%)", "Campaign a: 2 of 5 observed requests diverted (40%)", "Combined wait: 2.5s", "2 after detection"} {
+	for _, want := range []string{"3 / 6 gözlemlenen istek saptırıldı (50%)", "Kampanya a: 2 / 5 gözlemlenen istek saptırıldı (40%)", "Toplam bekleme: 2.5s", "tespitten sonra 2"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q: %s", want, out.String())
 		}
@@ -230,10 +230,10 @@ func TestAlertMetadataSurvivesRestart(t *testing.T) {
 			var out strings.Builder
 			Describe(&out, s, nil)
 			if status == 204 {
-				if c.FirstSignalToAlertAckMS == nil || *c.FirstSignalToAlertAckMS < 2700 || !strings.Contains(out.String(), "does not confirm human receipt") {
+				if c.FirstSignalToAlertAckMS == nil || *c.FirstSignalToAlertAckMS < 2700 || !strings.Contains(out.String(), "insan tarafından alındığını doğrulamaz") {
 					t.Fatal(out.String())
 				}
-			} else if c.FirstSignalToAlertAckMS != nil || !strings.Contains(out.String(), "No alert transport acknowledgment recorded") {
+			} else if c.FirstSignalToAlertAckMS != nil || !strings.Contains(out.String(), "Uyarı aktarımı onayı kaydedilmedi") {
 				t.Fatal(out.String())
 			}
 			files, _ := os.ReadDir(dir)

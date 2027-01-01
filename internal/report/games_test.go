@@ -62,13 +62,13 @@ func TestEndlessGamesReports(t *testing.T) {
 	if err := json.Unmarshal([]byte(get("/timeline?id=a")), &events); err != nil || len(events) != 5 || events[0].Game == nil || !events[0].Game.Canary || events[4].Game != nil {
 		t.Fatalf("timeline: %+v (%v)", events, err)
 	}
-	if text := get("/report"); !strings.Contains(text, "Endless Games: 6 requests, 4 attempts, 2 solved") || !strings.Contains(text, "First-to-last span: 10s. Summed wait: 4.5s") {
+	if text := get("/report"); !strings.Contains(text, "Sonsuz Oyunlar: 6 istek, 4 deneme, 2 çözüldü") || !strings.Contains(text, "İlkten sona süre: 10s. Toplam bekleme: 4.5s") {
 		t.Fatal(text)
 	}
 	if text := get("/report?id=a"); !strings.Contains(text, "game=time_gate level=5") || !strings.Contains(text, "outcome=solved solved_total=5") {
 		t.Fatal(text)
 	}
-	if strings.Contains(get("/weekly?id=plain"), `"Games"`) || strings.Contains(get("/report?id=plain"), "Endless Games") {
+	if strings.Contains(get("/weekly?id=plain"), `"Games"`) || strings.Contains(get("/report?id=plain"), "Sonsuz Oyunlar") {
 		t.Fatal("unexpected game metrics for plain campaign")
 	}
 }

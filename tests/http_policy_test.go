@@ -51,6 +51,27 @@ func TestHTTPPolicyOwnerBypass(t *testing.T) {
 	}
 }
 
+func TestOwnerLoginPageTurkish(t *testing.T) {
+	s, _ := setup(t)
+	s.Owner = "test-owner"
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, httptest.NewRequest("GET", "/.well-known/af-owner", nil))
+	if w.Code != 200 {
+		t.Fatal(w.Code)
+	}
+	body := w.Body.String()
+	for _, want := range []string{`<html lang="tr">`, "Sahip erişimi", "Sahip anahtarı", "Bu bendim"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("owner login missing %q: %s", want, body)
+		}
+	}
+	for _, old := range []string{"Owner access", "Owner key", "This was me"} {
+		if strings.Contains(body, old) {
+			t.Fatalf("untranslated %q still on owner login", old)
+		}
+	}
+}
+
 func TestHTTPPolicyMetadata(t *testing.T) {
 	s, _ := setup(t)
 	s.Trusted = []netip.Prefix{netip.MustParsePrefix("192.0.2.1/32")}

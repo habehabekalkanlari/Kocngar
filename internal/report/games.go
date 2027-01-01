@@ -118,18 +118,18 @@ func (c *GameCounts) merge(other *GameCounts) {
 }
 
 func (s *GameStats) describe(w io.Writer) {
-	s.GameCounts.describe(w, "Endless Games")
+	s.GameCounts.describe(w, "Sonsuz Oyunlar")
 	for _, kind := range slices.Sorted(maps.Keys(s.ByKind)) {
 		s.ByKind[kind].describe(w, "  "+kind)
 	}
 }
 
 func (c *GameCounts) describe(w io.Writer, label string) {
-	fmt.Fprintf(w, "%s: %d requests, %d attempts, %d solved, highest level %d, %d tool-class changes, %d canary touches, %d hints. First-to-last span: %s. Summed wait: %s. Observed tools: %v. Outcomes: %v.",
+	fmt.Fprintf(w, "%s: %d istek, %d deneme, %d çözüldü, en yüksek seviye %d, %d araç sınıfı değişimi, %d kanarya dokunuşu, %d ipucu. İlkten sona süre: %s. Toplam bekleme: %s. Gözlenen araçlar: %v. Sonuçlar: %v.",
 		label, c.Requests, c.Attempts, c.Solved, c.MaxLevel, c.StrategyChanges, c.CanaryTouches, c.Hints,
 		time.Duration(c.SpanMS)*time.Millisecond, time.Duration(c.WaitMS)*time.Millisecond, c.Tools, c.Outcomes)
 	if len(c.Stops) > 0 {
-		fmt.Fprintf(w, " Budget stops: %v.", c.Stops)
+		fmt.Fprintf(w, " Bütçe durmaları: %v.", c.Stops)
 	}
 	fmt.Fprintln(w)
 }

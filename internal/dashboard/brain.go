@@ -14,7 +14,7 @@ func WithBrain(ui http.Handler, b *llm.Brain, authenticated bool) http.Handler {
 		case "/llm":
 			w.Header().Set("Cache-Control", "no-store")
 			if r.Method != "GET" {
-				http.Error(w, "method not allowed", 405)
+				http.Error(w, "yönteme izin verilmiyor", 405)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
@@ -25,11 +25,11 @@ func WithBrain(ui http.Handler, b *llm.Brain, authenticated bool) http.Handler {
 		case "/llm/disable":
 			origin := r.Header.Get("Origin")
 			if !authenticated || r.Method != "POST" || origin != "http://"+r.Host && origin != "https://"+r.Host {
-				http.Error(w, "management login and same origin required", 403)
+				http.Error(w, "yönetim girişi ve aynı kaynak gerekli", 403)
 				return
 			}
 			if b.Disable() != nil {
-				http.Error(w, "Disabled in memory only. Turn off llm.enabled before restarting.", 500)
+				http.Error(w, "Yalnızca bellekte devre dışı bırakıldı. Yeniden başlatmadan önce llm.enabled ayarını kapatın.", 500)
 				return
 			}
 			w.WriteHeader(204)

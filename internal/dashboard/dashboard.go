@@ -15,7 +15,7 @@ func New(l *report.Log, key []byte, settings any, related ...func(string) any) h
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, _, _ := net.SplitHostPort(r.Host)
 		if (host != "localhost" && !net.ParseIP(host).IsLoopback()) || r.Method != "GET" || r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+r.Host {
-			http.Error(w, "forbidden", 403)
+			http.Error(w, "yasak", 403)
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
@@ -64,7 +64,7 @@ func New(l *report.Log, key []byte, settings any, related ...func(string) any) h
 					res.Body = ""
 				}
 				if engine.Hash(key, res.Body) != events[n].BodyHash {
-					http.Error(w, "renderer or deployment key changed", 409)
+					http.Error(w, "oluşturucu veya dağıtım anahtarı değişti", 409)
 					return
 				}
 				json.NewEncoder(w).Encode(res)
@@ -75,71 +75,72 @@ func New(l *report.Log, key []byte, settings any, related ...func(string) any) h
 	})
 }
 
-const ui = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Koçngar / Watch</title>
+const ui = `<!doctype html><html lang="tr"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Koçngar / İzleme</title>
 <style>body{background:#09141c;color:#def2ed;font:16px system-ui;margin:6vw}a,b{color:#51e7b1}article{padding:20px;border:1px solid #27404e;border-radius:12px;margin:12px 0;background:#10212c}h1{font-size:40px}small{color:#95b7c8}pre{white-space:pre-wrap}</style>
-<b>Koçngar</b> &nbsp; <small>LOCAL · LAST 7 DAYS</small><h1 id=total>Loading…</h1><p id=overview></p><a href=/report>Weekly report</a> · <a href=/settings>Settings</a> · <a href=/manage>Temporary exceptions</a><pre id=signals></pre>
-<pre id="games" hidden></pre><p id="runtime"></p><p><span id="brain"></span> <button hidden id="disable">Disable LLM</button></p>
-<small>Counts cover listed campaigns, including requests before the first diversion. Origin counts routing decisions. Wait adds up across requests. Alert acknowledgments come from transports and do not confirm human receipt.</small><main></main>
+<b>Koçngar</b> &nbsp; <small>YEREL · SON 7 GÜN</small><h1 id=total>Yükleniyor…</h1><p id=overview></p><a href=/report>Haftalık rapor</a> · <a href=/settings>Ayarlar</a> · <a href=/manage>Geçici istisnalar</a><pre id=signals></pre>
+<pre id="games" hidden></pre><p id="runtime"></p><p><span id="brain"></span> <button hidden id="disable">LLM'i devre dışı bırak</button></p>
+<small>Sayaçlar listelenen kampanyaları kapsar; ilk saptırmadan önceki istekler de dahildir. Gerçek site, yönlendirme kararlarını sayar. Bekleme, istekler boyunca toplanır. Uyarı onayları aktarımlardan gelir ve insan tarafından alındığını doğrulamaz.</small><main></main>
 <script>
 const total=document.querySelector('#total'),overview=document.querySelector('#overview'),signals=document.querySelector('#signals')
 const brain=document.querySelector('#brain'),disable=document.querySelector('#disable')
 async function budget(){
  const s=await (await fetch('/llm')).json()
- brain.textContent='Optional LLM: '+s.State+' '+s.Provider+' '+s.Model+' · '+s.Calls+' calls today · $'+s.SpendUSD.toFixed(4)+' / $'+s.DailyBudgetUSD+' budget'
+ brain.textContent='İsteğe bağlı LLM: '+s.State+' '+s.Provider+' '+s.Model+' · bugün '+s.Calls+' çağrı · $'+s.SpendUSD.toFixed(4)+' / $'+s.DailyBudgetUSD+' bütçe'
  disable.hidden=!s.Enabled||!s.CanDisable
 }
 disable.onclick=async()=>{const res=await fetch('/llm/disable',{method:'POST'});if(!res.ok)brain.textContent=await res.text();else await budget()}
 function diversion(t){
- if(!t.Requests)return 'No observed requests'
+ if(!t.Requests)return 'Gözlemlenen istek yok'
  const p=100*t.Diverted/t.Requests
  const pct=p>0&&p<0.1?'<0.1%':p<100&&p>99.9?'>99.9%':Number(p.toFixed(1))+'%'
- return t.Diverted+' of '+t.Requests+' observed requests diverted ('+pct+')'
+ return t.Requests+' gözlemlenen istekten '+t.Diverted+' saptırıldı ('+pct+')'
 }
 function duration(ms){
  if(ms<1000)return ms+' ms'
  if(ms<60000)return Number((ms/1000).toFixed(3))+' s'
- return Math.floor(ms/60000)+' min '+Math.floor(ms%60000/1000)+' s'
+ return Math.floor(ms/60000)+' dk '+Math.floor(ms%60000/1000)+' s'
 }
 function details(t){
- return 'Sent to origin: '+t.Origin+' ('+t.AfterDetection+' after detection) · Canary hits: '+t.Canaries+' · Shadow writes: '+t.ShadowWrites+' · Combined wait: '+duration(t.WaitMS)
+ return 'Gerçek siteye gönderilen: '+t.Origin+' (tespitten sonra '+t.AfterDetection+') · Kanarya isabeti: '+t.Canaries+' · Gölge yazma: '+t.ShadowWrites+' · Toplam bekleme: '+duration(t.WaitMS)
 }
 function gameDetails(g){
- const labels=m=>Object.entries(m||{}).sort().map(([k,n])=>k+' '+n).join(', ')||'none'
- const row=t=>t.Requests+' requests · '+t.Attempts+' attempts · '+t.Solved+' solved · Highest level '+t.MaxLevel+
-  ' · '+t.StrategyChanges+' tool-class changes · '+t.CanaryTouches+' canary touches · '+t.Hints+' hints'+
-  ' · First-to-last span: '+duration(t.SpanMS)+' · Summed wait: '+duration(t.WaitMS)+
-  '\nObserved tools: '+labels(t.Tools)+' · Outcomes: '+labels(t.Outcomes)+(t.Stops?' · Budget stops: '+labels(t.Stops):'')
- return ['Endless Games: '+row(g),...Object.entries(g.ByKind).sort().map(([kind,t])=>kind+': '+row(t))].join('\n\n')
+ const labels=m=>Object.entries(m||{}).sort().map(([k,n])=>k+' '+n).join(', ')||'yok'
+ const row=t=>t.Requests+' istek · '+t.Attempts+' deneme · '+t.Solved+' çözüldü · En yüksek seviye '+t.MaxLevel+
+  ' · '+t.StrategyChanges+' araç sınıfı değişimi · '+t.CanaryTouches+' kanarya dokunuşu · '+t.Hints+' ipucu'+
+  ' · İlkten sona süre: '+duration(t.SpanMS)+' · Toplam bekleme: '+duration(t.WaitMS)+
+  '\nGözlenen araçlar: '+labels(t.Tools)+' · Sonuçlar: '+labels(t.Outcomes)+(t.Stops?' · Bütçe durmaları: '+labels(t.Stops):'')
+ return ['Sonsuz Oyunlar: '+row(g),...Object.entries(g.ByKind).sort().map(([kind,t])=>kind+': '+row(t))].join('\n\n')
 }
 async function refresh(){
-budget().catch(()=>brain.textContent='Budget status unavailable')
+budget().catch(()=>brain.textContent='Bütçe durumu kullanılamıyor')
 const cfg=await (await fetch('/settings')).json()
 const cap=cfg.tarpit
-document.querySelector('#runtime').textContent=cfg.mode+' · '+(cfg.profile||'general')+' · Delays '+cap.occupied+'/'+cap.capacity+' · Shed '+cap.shed+' · Overflow requests '+cfg.overflow+' · Edge '+JSON.stringify(cfg.edge)+' · Local baseline '+JSON.stringify(cfg.baseline)
+document.querySelector('#runtime').textContent=cfg.mode+' · '+(cfg.profile||'genel')+' · Gecikmeler '+cap.occupied+'/'+cap.capacity+' · Bırakılan '+cap.shed+' · Taşma istekleri '+cfg.overflow+' · Kenar '+JSON.stringify(cfg.edge)+' · Yerel taban '+JSON.stringify(cfg.baseline)
 const res=await fetch('/weekly')
 if(!res.ok)throw Error()
 const s=await res.json()
 total.textContent=diversion(s.Overview)
 const games=document.querySelector('#games')
 games.hidden=!s.Overview.Games&&!cfg.endless_games
-games.textContent=s.Overview.Games?gameDetails(s.Overview.Games):'Endless Games: no activity recorded.'
-overview.textContent='Campaigns: '+Object.keys(s.Campaigns).length+' · '+details(s.Overview)+' ('+Number((s.WaitMS/3600000).toPrecision(4))+' request-hours)'
-signals.textContent='Dropped records or alerts since startup: '+s.Dropped+'\nSignals: '+(Object.entries(s.Signals).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>k+' '+v).join(' · ')||'none')
+games.textContent=s.Overview.Games?gameDetails(s.Overview.Games):'Sonsuz Oyunlar: kayıtlı etkinlik yok.'
+overview.textContent='Kampanyalar: '+Object.keys(s.Campaigns).length+' · '+details(s.Overview)+' ('+Number((s.WaitMS/3600000).toPrecision(4))+' istek-saati)'
+signals.textContent='Başlangıçtan beri düşürülen kayıt veya uyarı: '+s.Dropped+'\nSinyaller: '+(Object.entries(s.Signals).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>k+' '+v).join(' · ')||'yok')
 const m=document.querySelector('main');m.replaceChildren()
 for(const [id,t] of Object.entries(s.Campaigns).sort((a,b)=>Date.parse(b[1].Last)-Date.parse(a[1].Last))){
 const a=document.createElement('article')
 const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;a.append(el)}
-line('b',id+' · peak risk '+t.Score)
-if(t.Evidence)line('p','Recent risk evidence: '+t.Evidence.join(' · '))
-if(t.Cluster)line('p','Similar workflow group: '+t.Cluster+' (not identity)')
+line('b',id+' · en yüksek risk '+t.Score)
+if(t.Evidence)line('p','Son risk kanıtları: '+t.Evidence.join(' · '))
+if(t.Cluster)line('p','Benzer iş akışı grubu: '+t.Cluster+' (kimlik değil)')
 line('h2',diversion(t))
 line('p',details(t))
 if(t.Games)line('pre',gameDetails(t.Games))
-if(t.FirstSignalToAlertAckMS!=null)line('p','First signal to alert transport acknowledgment: '+duration(t.FirstSignalToAlertAckMS))
-else if(t.AlertsConfigured)line('p','No alert transport acknowledgment recorded.')
-for(const p of ['report','timeline','related']){const link=document.createElement('a');link.href='/'+p+'?id='+encodeURIComponent(id);link.textContent=p+' ';a.append(link)}m.append(a)}
-if(!m.children.length)m.textContent='No campaigns recorded.'
+if(t.FirstSignalToAlertAckMS!=null)line('p','İlk sinyalden uyarı aktarımı onayına: '+duration(t.FirstSignalToAlertAckMS))
+else if(t.AlertsConfigured)line('p','Uyarı aktarımı onayı kaydedilmedi.')
+const labels={report:'rapor',timeline:'zaman çizelgesi',related:'ilişkili'}
+for(const p of Object.keys(labels)){const link=document.createElement('a');link.href='/'+p+'?id='+encodeURIComponent(id);link.textContent=labels[p]+' ';a.append(link)}m.append(a)}
+if(!m.children.length)m.textContent='Kayıtlı kampanya yok.'
 }async function update(){
-try{if(!document.hidden)await refresh()}catch{total.textContent='Dashboard offline · data may be stale'}
+try{if(!document.hidden)await refresh()}catch{total.textContent='Pano çevrimdışı · veriler eski olabilir'}
 setTimeout(update,10000)
 }update()</script>`

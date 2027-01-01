@@ -245,10 +245,10 @@ func (l *Log) acknowledge(e Event) {
 
 func (n notification) payload() []byte {
 	if n.resource {
-		return []byte(`{"message":"Storage or capacity degraded. Check Koçngar logs and dashboard."}`)
+		return []byte(`{"message":"Depolama veya kapasite düşük. Koçngar günlüklerini ve panosunu kontrol edin."}`)
 	}
 	if n.budget {
-		return []byte(`{"message":"LLM budget has reached 80%."}`)
+		return []byte(`{"message":"LLM bütçesi %80'e ulaştı."}`)
 	}
 	data, _ := json.Marshal(struct {
 		ID, State, Source    string
@@ -330,7 +330,7 @@ func mail(to string, data []byte) error {
 	if err != nil {
 		return err
 	}
-	if _, err = fmt.Fprintf(w, "Subject: Koçngar incident\r\n\r\n%s\r\n", data); err != nil {
+	if _, err = fmt.Fprintf(w, "Subject: Koçngar olayı\r\n\r\n%s\r\n", data); err != nil {
 		return err
 	}
 	return w.Close()
@@ -548,11 +548,11 @@ func percent(n, total int) string {
 
 func describeTotals(w io.Writer, t Overview) {
 	if t.Requests == 0 {
-		fmt.Fprintln(w, "No campaigns with diversions or canary hits were recorded.")
+		fmt.Fprintln(w, "Saptırma veya kanarya isabeti olan kampanya kaydedilmedi.")
 		return
 	}
-	fmt.Fprintf(w, "%d of %d observed requests diverted (%s). Sent to origin: %d (%d after detection). Canary hits: %d. Combined wait: %s.\n", t.Diverted, t.Requests, percent(t.Diverted, t.Requests), t.Origin, t.AfterDetection, t.Canaries, time.Duration(t.WaitMS)*time.Millisecond)
-	fmt.Fprintf(w, "Shadow writes: %d", t.ShadowWrites)
+	fmt.Fprintf(w, "%d / %d gözlemlenen istek saptırıldı (%s). Gerçek siteye gönderilen: %d (tespitten sonra %d). Kanarya isabeti: %d. Toplam bekleme: %s.\n", t.Diverted, t.Requests, percent(t.Diverted, t.Requests), t.Origin, t.AfterDetection, t.Canaries, time.Duration(t.WaitMS)*time.Millisecond)
+	fmt.Fprintf(w, "Gölge yazma: %d", t.ShadowWrites)
 	for _, category := range slices.Sorted(maps.Keys(t.ShadowCategories)) {
 		fmt.Fprintf(w, " %s (%d)", category, t.ShadowCategories[category])
 	}
@@ -563,9 +563,9 @@ func describeTotals(w io.Writer, t Overview) {
 }
 
 func Describe(w io.Writer, s Summary, events []Event) {
-	fmt.Fprintf(w, "Koçngar | last 7 days | Campaigns: %d\n", len(s.Campaigns))
+	fmt.Fprintf(w, "Koçngar | son 7 gün | Kampanyalar: %d\n", len(s.Campaigns))
 	describeTotals(w, s.Overview())
-	fmt.Fprintf(w, "Wait is summed across requests (%.4g request-hours). Detection means the first observed diversion. Origin counts routing decisions, not successful responses.\nDropped records or alerts since startup: %d\n", float64(s.WaitMS)/3600000, s.Dropped)
+	fmt.Fprintf(w, "Bekleme istekler boyunca toplanır (%.4g istek-saati). Tespit, gözlemlenen ilk saptırmadır. Gerçek site, başarılı yanıtları değil yönlendirme kararlarını sayar.\nBaşlangıçtan beri düşürülen kayıt veya uyarı: %d\n", float64(s.WaitMS)/3600000, s.Dropped)
 	names := make([]string, 0, len(s.Signals))
 	for name := range s.Signals {
 		names = append(names, name)
@@ -573,7 +573,7 @@ func Describe(w io.Writer, s Summary, events []Event) {
 	slices.Sort(names)
 	slices.SortStableFunc(names, func(a, b string) int { return s.Signals[b] - s.Signals[a] })
 	if len(names) > 0 {
-		fmt.Fprint(w, "Most frequent signals:")
+		fmt.Fprint(w, "En sık sinyaller:")
 		for _, name := range names[:min(5, len(names))] {
 			fmt.Fprintf(w, " %s (%d)", name, s.Signals[name])
 		}
@@ -587,21 +587,21 @@ func Describe(w io.Writer, s Summary, events []Event) {
 	for _, id := range ids {
 		t := s.Campaigns[id]
 		if t.AISummary != "" {
-			fmt.Fprintf(w, "\nAuthoritative deterministic metrics | Requests delayed: %d", t.Delayed)
+			fmt.Fprintf(w, "\nKesin deterministik metrikler | Geciktirilen istek: %d", t.Delayed)
 		}
-		fmt.Fprintf(w, "\nCampaign %s: ", id)
+		fmt.Fprintf(w, "\nKampanya %s: ", id)
 		describeTotals(w, Overview{
 			Requests: t.Requests, Diverted: t.Diverted, Origin: t.Origin, Canaries: t.Canaries,
 			AfterDetection: t.AfterDetection, WaitMS: t.WaitMS,
 			ShadowWrites: t.ShadowWrites, ShadowCategories: t.ShadowCategories, Games: t.Games,
 		})
 		if ms := t.FirstSignalToAlertAckMS; ms != nil {
-			fmt.Fprintf(w, "First signal to alert transport acknowledgment: %s. This does not confirm human receipt.\n", time.Duration(*ms)*time.Millisecond)
+			fmt.Fprintf(w, "İlk sinyalden uyarı aktarımı onayına: %s. Bu, insan tarafından alındığını doğrulamaz.\n", time.Duration(*ms)*time.Millisecond)
 		} else if t.AlertsConfigured {
-			fmt.Fprintln(w, "No alert transport acknowledgment recorded.")
+			fmt.Fprintln(w, "Uyarı aktarımı onayı kaydedilmedi.")
 		}
 		if t.AISummary != "" {
-			fmt.Fprintf(w, "\nUntrusted AI advisory: %q\n\n", t.AISummary)
+			fmt.Fprintf(w, "\nGüvenilmeyen yapay zeka danışmanlığı: %q\n\n", t.AISummary)
 		}
 	}
 	for _, e := range events {
