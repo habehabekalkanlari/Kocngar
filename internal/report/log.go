@@ -31,6 +31,7 @@ type Event struct {
 	Method, PathHash string
 	Path             string `json:",omitempty"`
 	BodyHash         string `json:",omitempty"`
+	BodySize         int    `json:",omitempty"`
 	Status           int
 	WaitMS           int64
 	Phase            string
@@ -375,6 +376,7 @@ type Totals struct {
 	Last                                                 time.Time
 	AlertsConfigured                                     bool
 	FirstSignalToAlertAckMS                              *int64 `json:",omitempty"`
+	Cost                                                 Cost
 }
 
 type timing struct {
@@ -412,6 +414,7 @@ func (l *Log) Read(id string) (Summary, []Event) {
 	times := make(map[string]*timing)
 	rules := l.rules.Load()
 	suggestEvents := make(map[string][]Event)
+	costEvents := make(map[string][]Event)
 	var coverageEvents []Event
 	for i := 7; i >= 0; i-- {
 		base := filepath.Join(l.Dir, now.AddDate(0, 0, -i).Format(time.DateOnly))
@@ -439,6 +442,8 @@ func (l *Log) Read(id string) (Summary, []Event) {
 			if e.ID == "" {
 				return
 			}
+			// Every recorded event feeds the estimate, diverted or not.
+			costEvents[e.ID] = append(costEvents[e.ID], Event{At: e.At, BodySize: e.BodySize})
 			t := s.Campaigns[e.ID]
 			if t == nil {
 				t = &Totals{}
@@ -529,6 +534,7 @@ func (l *Log) Read(id string) (Summary, []Event) {
 		})
 	}
 	for k, t := range s.Campaigns {
+		t.Cost = EstimateCost(costEvents[k])
 		if t.Diverted == 0 && t.Canaries == 0 && t.ShadowWrites == 0 && t.Games == nil && t.AgentScore < 50 {
 			delete(s.Campaigns, k)
 		}
@@ -560,6 +566,7 @@ type Overview struct {
 	ShadowCategories                                     map[string]int `json:",omitempty"`
 	Requests, Diverted, Origin, Canaries, AfterDetection int
 	WaitMS                                               int64
+	Cost                                                 Cost
 }
 
 func (s Summary) Overview() Overview {
@@ -581,6 +588,7 @@ func (s Summary) Overview() Overview {
 		all.AfterDetection += t.AfterDetection
 		all.Canaries += t.Canaries
 		all.WaitMS += t.WaitMS
+		all.Cost = all.Cost.add(t.Cost)
 	}
 	return all
 }
@@ -610,6 +618,10 @@ func describeTotals(w io.Writer, t Overview) {
 		fmt.Fprintf(w, " %s (%d)", category, t.ShadowCategories[category])
 	}
 	fmt.Fprintln(w)
+	if t.Cost.Interactions > 0 {
+		fmt.Fprintf(w, "Tahmini maliyet: $%.4f · tahmini token %d (girdi %d, çıktı %d) · etkileşim %d · süre %s. Varsayım: girdi $%.2f/M, çıktı $%.2f/M token. Gerçek fatura değil.\n",
+			t.Cost.USD, t.Cost.Tokens, t.Cost.InputTokens, t.Cost.OutputTokens, t.Cost.Interactions, time.Duration(t.Cost.SpanMS)*time.Millisecond, InputUSDPerMTok, OutputUSDPerMTok)
+	}
 	if t.Games != nil {
 		t.Games.describe(w)
 	}
@@ -645,7 +657,7 @@ func Describe(w io.Writer, s Summary, events []Event) {
 		fmt.Fprintf(w, "\nKampanya %s: ", id)
 		describeTotals(w, Overview{
 			Requests: t.Requests, Diverted: t.Diverted, Origin: t.Origin, Canaries: t.Canaries,
-			AfterDetection: t.AfterDetection, WaitMS: t.WaitMS,
+			AfterDetection: t.AfterDetection, WaitMS: t.WaitMS, Cost: t.Cost,
 			ShadowWrites: t.ShadowWrites, ShadowCategories: t.ShadowCategories, Games: t.Games,
 		})
 		fmt.Fprintf(w, "Faz: %s\n", normalizePhase(t.Phase))

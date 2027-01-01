@@ -63,6 +63,7 @@ type recorder struct {
 	http.ResponseWriter
 	code      int
 	committed bool
+	written   int
 }
 
 func (w *recorder) Unwrap() http.ResponseWriter { return w.ResponseWriter }
@@ -85,7 +86,9 @@ func (w *recorder) Write(b []byte) (int, error) {
 	if !w.committed {
 		w.WriteHeader(200)
 	}
-	return w.ResponseWriter.Write(b)
+	n, err := w.ResponseWriter.Write(b)
+	w.written += n
+	return n, err
 }
 
 // Recover before any response or upstream side effect. Never retry a write.
@@ -294,6 +297,11 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 	rw := &recorder{ResponseWriter: w, code: 200, private: d.State != "observe" || bypass || strip || d.Score > 0 && s.Engine.Mode != "observe"}
 	defer func() {
 		ev.Status = rw.code
+		// Rendered decoys already know their size. Pass-through and plain
+		// error replies are measured by what actually left the process.
+		if ev.BodySize == 0 {
+			ev.BodySize = rw.written
+		}
 		s.Engine.Complete(d, rw.code)
 		if s.Add != nil {
 			s.Add(ev)
@@ -354,6 +362,7 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 		response.Body = ""
 	}
 	ev.BodyHash = engine.Hash(key, response.Body)
+	ev.BodySize = len(response.Body)
 	if response.Code == 429 {
 		w.Header().Set("Retry-After", "15")
 	}

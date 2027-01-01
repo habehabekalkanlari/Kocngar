@@ -130,6 +130,7 @@ footer button{font:inherit;background:#10212c;color:#def2ed;border:1px solid #27
   <article class="card kpi"><span class=label>Kampanya</span><span class=value id=kpi-campaigns>—</span><span class=sub>son 7 gün</span></article>
   <article class="card kpi"><span class=label>Kanarya teması</span><span class=value id=kpi-canaries>—</span><span class=sub>kanarya isabeti</span></article>
   <article class="card kpi"><span class=label>Gölge yazma</span><span class=value id=kpi-shadow>—</span><span class=sub>sahte form yazmaları</span></article>
+  <article class="card kpi"><span class=label>Tahmini maliyet</span><span class=value id=kpi-cost>—</span><span class=sub id=kpi-cost-sub>tahmini token —</span></article>
 </section>
 <section class="card section" aria-labelledby=signals-title>
   <h2 id=signals-title>Sinyaller</h2>
@@ -142,6 +143,7 @@ footer button{font:inherit;background:#10212c;color:#def2ed;border:1px solid #27
 </section>
 <section class="card section">
   <details><summary>Bu sayılar ne demek?</summary>
+  <p class=muted>Maliyet tahmini, saldırganın kendi araçlarıyla harcadığı çabayı kabaca fiyatlandırır: yanıt boyutundan girdi tokenı, istek başına sabit çıktı tokenı ve sabit fiyat varsayımı kullanılır. Gerçek fatura değil, tahmini maliyettir.</p>
   <p class=muted>Sayaçlar listelenen kampanyaları kapsar; ilk saptırmadan önceki istekler de dahildir. Gerçek site, yönlendirme kararlarını sayar. Bekleme, istekler boyunca toplanır. Uyarı onayları aktarımlardan gelir ve insan tarafından alındığını doğrulamaz.</p>
   </details>
 </section>
@@ -159,6 +161,7 @@ footer button{font:inherit;background:#10212c;color:#def2ed;border:1px solid #27
 <script>
 const kpiDiverted=document.querySelector('#kpi-diverted'),kpiDivertedSub=document.querySelector('#kpi-diverted-sub')
 const kpiCampaigns=document.querySelector('#kpi-campaigns'),kpiCanaries=document.querySelector('#kpi-canaries'),kpiShadow=document.querySelector('#kpi-shadow')
+const kpiCost=document.querySelector('#kpi-cost'),kpiCostSub=document.querySelector('#kpi-cost-sub')
 const signals=document.querySelector('#signals'),dropped=document.querySelector('#dropped')
 const runtime=document.querySelector('#runtime'),brain=document.querySelector('#brain'),disable=document.querySelector('#disable')
 const campaigns=document.querySelector('#campaigns'),games=document.querySelector('#games'),gamesBody=document.querySelector('#games-body'),coverageBody=document.querySelector('#coverage-body')
@@ -185,6 +188,15 @@ function duration(ms){
  if(ms<1000)return ms+' ms'
  if(ms<60000)return Number((ms/1000).toFixed(3))+' s'
  return Math.floor(ms/60000)+' dk '+Math.floor(ms%60000/1000)+' s'
+}
+function money(usd){
+ if(!usd)return '$0.0000'
+ if(usd<0.01)return '$'+usd.toFixed(4)
+ return '$'+usd.toFixed(2)
+}
+function costText(c){
+ if(!c||!c.Interactions)return 'Tahmini maliyet: kayıt yok'
+ return 'Tahmini maliyet: '+money(c.USD)+' · tahmini token '+c.Tokens+' (girdi '+c.InputTokens+', çıktı '+c.OutputTokens+') · etkileşim '+c.Interactions+' · süre '+duration(c.SpanMS)
 }
 function details(t){
  return 'Gerçek siteye gönderilen: '+t.Origin+' (tespitten sonra '+t.AfterDetection+') · Kanarya isabeti: '+t.Canaries+' · Gölge yazma: '+t.ShadowWrites+' · Toplam bekleme: '+duration(t.WaitMS)
@@ -271,6 +283,7 @@ function campaignCard(id,t){
  const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;a.append(el);return el}
  line('p',diversion(t))
  line('p',details(t))
+ line('p',costText(t.Cost))
  if(t.Evidence)line('p','Son risk kanıtları: '+t.Evidence.join(' · '))
  if(t.Cluster)line('p','Benzer iş akışı grubu: '+t.Cluster+' (kimlik değil)')
  if(t.FirstSignalToAlertAckMS!=null)line('p','İlk sinyalden uyarı aktarımı onayına: '+duration(t.FirstSignalToAlertAckMS))
@@ -310,6 +323,9 @@ kpiDivertedSub.textContent=ratio(s.Overview)
 kpiCampaigns.textContent=Object.keys(s.Campaigns||{}).length
 kpiCanaries.textContent=s.Overview.Canaries
 kpiShadow.textContent=s.Overview.ShadowWrites
+const cost=s.Overview.Cost
+kpiCost.textContent=money(cost&&cost.USD)
+kpiCostSub.textContent=cost&&cost.Interactions?'tahmini token '+cost.Tokens+' · '+cost.Interactions+' etkileşim':'tahmini token —'
 renderSignals(s)
 renderCoverage(s.Coverage)
 games.hidden=!s.Overview.Games&&!cfg.endless_games
