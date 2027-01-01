@@ -265,6 +265,8 @@ func feature(p string) string {
 		return "reset"
 	case "/yedek", "/yedekler":
 		return "snapshot"
+	case "/agents.md", "/claude.md", "/.cursorrules":
+		return "instruction_file_bait"
 	}
 	return ""
 }
@@ -461,6 +463,11 @@ func (e *Engine) Decide(r *http.Request, source string) Decision {
 	neutralEnd := len(d.Signals)
 	c.sequences(e.Rules.Sequences, &d, now)
 	d.Signals = append(d.Signals[:before], d.Signals[neutralEnd:]...)
+	// Other neutral features stay out of the incident timeline, but a lure that
+	// an agent read is worth reporting even though it carries no points.
+	if f := feature(path); f == "instruction_file_bait" && fresh {
+		d.Signals = append(d.Signals, f)
+	}
 	if !c.started {
 		c.Memory.Record(now, d.Signals, route)
 	}

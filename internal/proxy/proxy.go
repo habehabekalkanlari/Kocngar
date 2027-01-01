@@ -328,6 +328,9 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 	if s.Twin != nil {
 		ev.Twin, _ = s.Twin(method, r.URL.Path)
 	}
+	if d.State != "observe" {
+		ev.Bait = decoy.Bait(r.URL.Path)
+	}
 	if d.Writes > 0 {
 		ev.Verb, ev.WriteStep = method, d.Writes
 		ev.Mutation = mutation(r.URL.Path)

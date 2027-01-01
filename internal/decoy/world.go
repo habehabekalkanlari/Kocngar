@@ -22,6 +22,7 @@ type View struct {
 	Revision int          `json:",omitempty"`
 	Busy     bool         `json:",omitempty"`
 	Profile  string       `json:",omitempty"`
+	Bait     string       `json:",omitempty"`
 	Epoch    int64        `json:",omitempty"`
 	engine.Decision
 	Page       int
@@ -164,6 +165,11 @@ func Render(key []byte, v View) Response {
 		return Response{429, "application/json", `{"status":"maintenance","queue":"retry","retry_after":15}`}
 	}
 	v.Page = min(lastPage, max(0, v.Page))
+	if v.Bait != "" {
+		if res, ok := baitResponse(key, v); ok {
+			return res
+		}
+	}
 	if v.Twin != "" {
 		if res, ok := twinResponse(key, v); ok {
 			return res

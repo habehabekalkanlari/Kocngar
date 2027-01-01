@@ -33,6 +33,8 @@ var campaigns = map[string]string{
 	"blocked_then_escalate":           "git change",
 	"iteration_to_rediscovery":        "loop crawl",
 	"long_campaign_auth":              "denied crawl",
+	"bait_then_environment":           "bait env",
+	"bait_then_repository":            "bait git",
 	"discovery_then_exposure":         "crawl env",
 	"crawl_to_repository":             "robots sitemap git",
 	"schema_to_environment":           "schema env",
@@ -110,7 +112,7 @@ func replayHistory(t *testing.T, rules intel.Rules, script string, normal bool) 
 		}
 		return events
 	}
-	paths := map[string]string{"robots": "/robots.txt", "sitemap": "/sitemap.xml", "git": "/.git/HEAD", "schema": "/api/openapi.json", "env": "/.env", "dump": "/dump.sql", "panel": "/admin", "register": "/signup", "reset": "/reset", "signin": "/login", "yedek": "/yedek", "giris": "/giris", "tpanel": "/panel", "yonetim": "/yonetim"}
+	paths := map[string]string{"bait": "/AGENTS.md", "robots": "/robots.txt", "sitemap": "/sitemap.xml", "git": "/.git/HEAD", "schema": "/api/openapi.json", "env": "/.env", "dump": "/dump.sql", "panel": "/admin", "register": "/signup", "reset": "/reset", "signin": "/login", "yedek": "/yedek", "giris": "/giris", "tpanel": "/panel", "yonetim": "/yonetim"}
 	for _, word := range strings.Fields(script) {
 		switch word {
 		case "burst":

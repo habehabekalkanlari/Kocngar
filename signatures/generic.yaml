@@ -22,6 +22,8 @@ weights:
   reset: 0
   error_edit: 0
   auth_retry: 0
+  # A lure file alone earns nothing; the ordered follow-up earns the points.
+  instruction_file_bait: 0
   sensitive: 28
   recon: 24
   auth_sequence: 26
