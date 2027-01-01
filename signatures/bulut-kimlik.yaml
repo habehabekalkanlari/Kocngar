@@ -1,0 +1,25 @@
+version: 1
+revision: 1.2.0
+# Bulut kimlik bilgisi, kimlik/SSO ve VPN ağ geçidi yolları.
+paths:
+  # Bulut kimlik bilgisi ve meta veri yoklamaları.
+  # /.aws/credentials zaten generic.yaml içindeki /.aws/ önekiyle kapsanır.
+  - /.azure/
+  - /.config/gcloud/
+  - /latest/meta-data/
+  - /metadata/instance
+  - /computemetadata/
+  # Kimlik ve tek oturum açma (SSO) uç noktaları.
+  - /adfs/ls/
+  - /adfs/services/trust
+  - /owa/
+  - /ecp/
+  - /autodiscover/autodiscover.xml
+  - /realms/
+  - /auth/realms/
+  # VPN ağ geçidi ve uzak erişim yoklamaları.
+  - /remote/login
+  - /global-protect/login.esp
+  - /+cscoe+/logon.html
+  - /dana-na/auth/
+  - /sslvpn/

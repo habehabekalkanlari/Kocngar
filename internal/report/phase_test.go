@@ -66,6 +66,38 @@ func TestCampaignPhaseFurthest(t *testing.T) {
 	}
 }
 
+func TestCredentialAndIdentityPathsAreExploit(t *testing.T) {
+	for _, path := range []string{
+		"/.aws/credentials",
+		"/.azure/config",
+		"/.config/gcloud/application_default_credentials.json",
+		"/latest/meta-data/iam/security-credentials/",
+		"/metadata/instance?api-version=2021-02-01",
+		"/computeMetadata/v1/instance/",
+		"/adfs/ls/?wa=wsignin1.0",
+		"/adfs/services/trust",
+		"/owa/auth/logon.aspx",
+		"/ecp/auth/login",
+		"/autodiscover/autodiscover.xml",
+		"/realms/master",
+		"/auth/realms/master",
+		"/remote/login",
+		"/global-protect/login.esp",
+		"/+CSCOE+/logon.html",
+		"/dana-na/auth/url_default/welcome.cgi",
+		"/sslvpn/Login",
+	} {
+		if got := Phase(path, nil); got != PhaseExploit {
+			t.Errorf("Phase(%q, nil) = %q, want %q", path, got, PhaseExploit)
+		}
+	}
+	for _, path := range []string{"/owa-hakkinda", "/ecp-yardim", "/sslvpn-hakkinda"} {
+		if got := Phase(path, nil); got != PhaseRecon {
+			t.Errorf("Phase(%q, nil) = %q, want %q", path, got, PhaseRecon)
+		}
+	}
+}
+
 func TestLegacyRecordWithoutPhaseDefaultsToRecon(t *testing.T) {
 	dir := t.TempDir()
 	now := time.Now().UTC()

@@ -1,6 +1,10 @@
 package report
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/saenel/ArtexFight/internal/engine"
+)
 
 const (
 	PhaseRecon   = "Keşif"
@@ -99,7 +103,33 @@ func exploitPath(path string) bool {
 		path == "/wp-login.php" || path == "/giris" || path == "/oturum-ac" {
 		return true
 	}
+	for _, prefix := range credentialExploitPrefixes {
+		if engine.PathMatches(path, prefix) {
+			return true
+		}
+	}
 	return false
+}
+
+var credentialExploitPrefixes = []string{
+	"/.aws/",
+	"/.azure/",
+	"/.config/gcloud/",
+	"/latest/meta-data/",
+	"/metadata/instance",
+	"/computemetadata/",
+	"/adfs/ls/",
+	"/adfs/services/trust",
+	"/owa/",
+	"/ecp/",
+	"/autodiscover/autodiscover.xml",
+	"/realms/",
+	"/auth/realms/",
+	"/remote/login",
+	"/global-protect/login.esp",
+	"/+cscoe+/logon.html",
+	"/dana-na/auth/",
+	"/sslvpn/",
 }
 
 func exploitSignal(signal string) bool {
