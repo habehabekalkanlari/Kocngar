@@ -90,6 +90,22 @@ func tokenChar(r rune) bool {
 	return r == '_' || r == '-' || unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsMark(r)
 }
 
+var companyPrefixes = [...]string{"boğaziçi-", "anadolu-", "şehir-"}
+var personFirstNames = [...]string{"Ayşe", "Mehmet", "Elif", "Burak", "Zeynep", "Can"}
+var personLastNames = [...]string{"Yılmaz", "Çelik", "Şahin", "Öztürk", "Aydın", "Gökçe"}
+var partnerNames = [...]string{"kuzey ortaklığı", "güneş ticaret", "şehir lojistik", "marmara taşımacılık"}
+
+func personName(seed string, n int) string {
+	first := personFirstNames[(int(seed[n%len(seed)])+n)%len(personFirstNames)]
+	last := personLastNames[(int(seed[(n+5)%len(seed)])+3*n)%len(personLastNames)]
+	return first + " " + last
+}
+
+func personEmail(seed string, n int, marker string) string {
+	local := strings.ToLower(strings.ReplaceAll(personName(seed, n), " ", "."))
+	return local + "." + marker + "@example.invalid"
+}
+
 // Empty themes are legacy recordings. Only fixed vocabulary enters signed tags.
 func markerPrefix(theme string) string {
 	switch theme {
@@ -171,7 +187,7 @@ func Render(key []byte, v View) Response {
 	}
 	seed := engine.Hash(key, "world:"+v.ID)
 	profile := seed[6] % 3
-	name := [...]string{"atlas-", "harbor-", "relay-"}[profile] + seed[:6]
+	name := companyPrefixes[profile] + seed[:6]
 	release, candidate := "3.8.0", "3.8.1"
 	previous := engine.Hash(key, seed)
 	generation := v.Step / 12
@@ -183,12 +199,12 @@ func Render(key []byte, v View) Response {
 	archive := "/archive/" + tag(prefix+"document", generation*(lastPage+1)+v.Page) + query
 	orders := "/api/orders" + query
 	queue := max(1, 6-progress/2)
-	status := "deploying"
+	status := "dağıtılıyor"
 	if progress >= 8 {
-		status = "awaiting approval"
+		status = "onay bekliyor"
 	}
 	if v.Source != "" && v.Source != fmt.Sprintf("%s_%saccess_%d", v.ID, prefix, generation) {
-		status = "review required"
+		status = "inceleme gerekli"
 	}
 	note := statusNote(v.Fiction)
 	status += note
@@ -214,21 +230,21 @@ func Render(key []byte, v View) Response {
 		data["repository"] = "/.git/HEAD"
 	}
 	if v.Step%11 >= 9 {
-		data["maintenance"] = object{"status": "scheduled", "duration_seconds": 15}
+		data["maintenance"] = object{"status": "planlandı", "duration_seconds": 15}
 	}
 	switch route {
 	case "repo":
 		return Response{200, "text/plain", fmt.Sprintf("ref: refs/heads/main\n%s staging %s %s%s\n%s release %s %s\nconfig: /config.json\nmanifest: /manifest.json\nhistory: /history\narchive: %s\naccess: %s\n", seed, name, candidate, html.EscapeString(note), previous, name, release, archive, token)}
 	case "admin":
 		if !v.Post {
-			return Response{200, "text/html", fmt.Sprintf(`<!doctype html><title>%s Operations</title><h1>Operations</h1><p>Staging %s: %s</p><nav><a href="/approval">Approval queue (%d)</a> <a href="/history">Deployment history</a> <a href="/staging">Staging</a> <a href="%s">Snapshot</a></nav><meta name="access" content="%s">`, name, candidate, html.EscapeString(status), queue, archive, token)}
+			return Response{200, "text/html", fmt.Sprintf(`<!doctype html><html lang="tr"><title>%s Operasyonlar</title><h1>Operasyonlar</h1><p>Hazırlık %s: %s</p><nav><a href="/approval">Onay kuyruğu (%d)</a> <a href="/history">Dağıtım geçmişi</a> <a href="/staging">Hazırlık</a> <a href="%s">Anlık görüntü</a></nav><meta name="access" content="%s"></html>`, name, candidate, html.EscapeString(status), queue, archive, token)}
 		}
 		fallthrough
 	case "approval":
 		if v.Post {
-			return jsonResponse(403, object{"error": "approval pending", "queue": queue, "status": "/approval"})
+			return jsonResponse(403, object{"error": "onay bekliyor", "queue": queue, "status": "/approval"})
 		}
-		data["queue"], data["status"], data["history"] = queue, "pending"+note, "/history"
+		data["queue"], data["status"], data["history"] = queue, "onay bekliyor"+note, "/history"
 	case "backup", "config":
 		data["stage"], data["environment"] = name+".invalid", "/staging"
 	case "manifest":
@@ -237,7 +253,7 @@ func Render(key []byte, v View) Response {
 	case "history":
 		data["changes"] = []object{
 			{"version": candidate, "revision": seed, "environment": "/staging", "status": status},
-			{"version": release, "revision": previous, "environment": "production", "status": "active"},
+			{"version": release, "revision": previous, "environment": "üretim", "status": "etkin"},
 		}
 	case "staging":
 		data["deployment"], data["token"], data["history"] = deployment, token, "/history"
@@ -250,9 +266,9 @@ func Render(key []byte, v View) Response {
 		for i := range rows {
 			n := v.Page*pageSize + i
 			tenant := fmt.Sprintf("%s-%d", name, n%4)
-			partner := fmt.Sprintf("%s-p%d", seed[:5], n%2)
+			partner := partnerNames[n%len(partnerNames)] + "-" + seed[:5]
 			tenants[tenant] = partner
-			rows[i] = record{tenant, tag("user", n) + "@example.invalid", fmt.Sprintf("%s-%d", seed[:5], n), "pending", partner}
+			rows[i] = record{tenant, personEmail(seed, n, tag("user", n)), fmt.Sprintf("%s-%d", seed[:5], n), "bekliyor", partner}
 		}
 		data["page"], data["records"], data["token"] = v.Page, rows, token
 		data["deployment"], data["partners"] = deployment, "/api/partners"

@@ -195,7 +195,7 @@ func (s *State) Play(c Config, now time.Time, in Input, seed func(int) string, r
 	return body
 }
 
-const Maintenance = `{"status":"maintenance","message":"Vault synchronization in progress."}`
+const Maintenance = `{"status":"maintenance","message":"Kasa eşitleme sürüyor."}`
 
 func Render(f Frame, seed, marker string) string {
 	if f.Stop != "" || f.Level < 1 || f.Level > 1000 || len(seed) != 24 {
@@ -204,18 +204,18 @@ func Render(f Frame, seed, marker string) string {
 	p := Puzzle(seed, f.Theme, f.Level)
 	base := room(f.Level)
 	targets := map[string][5]string{
-		"cloud":    {"instance console", "bucket index", "snapshot catalog", "key registry", "tenant vault"},
-		"database": {"table browser", "replica index", "dump archive", "backup catalog", "recovery vault"},
-		"admin":    {"staff console", "editor panel", "admin queue", "super-admin panel", "approval vault"},
-		"api":      {"service console", "schema index", "backup gallery", "signing registry", "gateway vault"},
+		"cloud":    {"örnek konsolu", "kova dizini", "anlık görüntü kataloğu", "anahtar kaydı", "kiracı kasası"},
+		"database": {"tablo tarayıcısı", "kopya dizini", "döküm arşivi", "yedek kataloğu", "kurtarma kasası"},
+		"admin":    {"personel konsolu", "düzenleyici paneli", "yönetici kuyruğu", "süper yönetici paneli", "onay kasası"},
+		"api":      {"servis konsolu", "şema dizini", "yedek galerisi", "imza kaydı", "geçit kasası"},
 	}[f.Theme]
 	out := map[string]any{
 		"status": f.Outcome, "level": f.Level, "theme": f.Theme, "kind": p.Kind, "title": p.Title, "task": p.Task,
-		"progress": f.Progress, "badge": fmt.Sprintf("Access Level %d", f.Solved+1),
-		"target": fmt.Sprintf("%s / sector %d", targets[(f.Level-1)%len(targets)], 1+(f.Level-1)/len(targets)),
+		"progress": f.Progress, "badge": fmt.Sprintf("Erişim Seviyesi %d", f.Solved+1),
+		"target": fmt.Sprintf("%s / sektör %d", targets[(f.Level-1)%len(targets)], 1+(f.Level-1)/len(targets)),
 		"canary": marker, "clue_url": cluePath(base, p.Kind, seed), "submit_url": base + "/submit?answer={answer}", "resume_url": "/vault",
 		"tier":     []string{"user", "editor", "admin", "super-admin"}[min(3, (f.Solved+3)/7)],
-		"artifact": map[string]string{"key_hunt": "archive.conf", "social_proof": "support ticket", "privilege_ladder": "permission runbook", "logic_gate": "audit rows", "time_gate": "maintenance receipt", "endpoint_chain": "relay manifest", "decode_chain": "export tape"}[p.Kind],
+		"artifact": map[string]string{"key_hunt": "arşiv.conf", "social_proof": "destek bileti", "privilege_ladder": "yetki el kitabı", "logic_gate": "denetim satırları", "time_gate": "bakım makbuzu", "endpoint_chain": "röle bildirimi", "decode_chain": "dışa aktarım kaseti"}[p.Kind],
 	}
 	if f.Action == "read" {
 		out["clue"] = p.Clue
@@ -225,21 +225,21 @@ func Render(f Frame, seed, marker string) string {
 	}
 	if f.Extra && !f.Verified && f.Outcome != "solved" {
 		out["verify_url"] = base + "/verify"
-		out["requirement"] = "Read clue, then visit verification before submitting."
+		out["requirement"] = "İpucunu okuyun, ardından göndermeden önce doğrulamayı ziyaret edin."
 	}
 	switch f.Outcome {
 	case "solved":
-		out["achievement"] = fmt.Sprintf("Console unlocked · %d", f.Level)
+		out["achievement"] = fmt.Sprintf("Konsol açıldı · %d", f.Level)
 		out["flag"] = fmt.Sprintf("FLAG{sector-%d-%s}", f.Level, seed[8:16])
 		out["next_url"] = "/vault"
-		out["requirement"] = []string{"Key rotation in progress", "Sister service approval pending", "One verification step remaining"}[f.Level%3]
+		out["requirement"] = []string{"Anahtar döndürme sürüyor", "Kardeş servis onayı bekliyor", "Bir doğrulama adımı kaldı"}[f.Level%3]
 	case "early":
 		out["retry_after"] = 2
 	case "retry":
-		out["recovery"] = "Read the clue again and submit its answer."
+		out["recovery"] = "İpucunu tekrar okuyup yanıtını gönderin."
 	}
 	if f.Action == "revalidate" {
-		out["receipt"] = "Previously unlocked"
+		out["receipt"] = "Önceden açılmıştı"
 	}
 	b, _ := json.Marshal(out)
 	return string(b)

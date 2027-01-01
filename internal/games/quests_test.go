@@ -11,13 +11,13 @@ func TestPuzzleFamilies(t *testing.T) {
 	for i, tc := range []struct {
 		kind, task, clue, answer string
 	}{
-		{"key_hunt", "bell", "bell: c08090a0b-1", "c08090a0b-1"},
-		{"decode_chain", "append -2", "62 61 66 65 64 63 62 61", "abcdefab-2"},
-		{"logic_gate", "differ", "00000010 | Bottom: 00000111", "00000101-08090a0b-3"},
-		{"privilege_ladder", "lowest", "c08090a0b-4 adds marking", "c08090a0b-4"},
-		{"endpoint_chain", "two arrows", "a00010203-5 -> b04050607-5 | b04050607-5 -> c08090a0b-5", "c08090a0b-5"},
-		{"time_gate", "two seconds", "Receipt: c08090a0b-6", "c08090a0b-6"},
-		{"social_proof", "two", "Scout: c08090a0b-7 | Clerk: c08090a0b-7", "c08090a0b-7"},
+		{"key_hunt", "çan", "çan: c08090a0b-1", "c08090a0b-1"},
+		{"decode_chain", "ekleyin", "62 61 66 65 64 63 62 61", "abcdefab-2"},
+		{"logic_gate", "farklıysa", "00000010 | Alt: 00000111", "00000101-08090a0b-3"},
+		{"privilege_ladder", "en düşük", "c08090a0b-4 işaretleme ekler", "c08090a0b-4"},
+		{"endpoint_chain", "iki oku", "a00010203-5 -> b04050607-5 | b04050607-5 -> c08090a0b-5", "c08090a0b-5"},
+		{"time_gate", "iki saniye", "Makbuz: c08090a0b-6", "c08090a0b-6"},
+		{"social_proof", "ikisinin", "Gözcü: c08090a0b-7 | Kâtip: c08090a0b-7", "c08090a0b-7"},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
 			got := Puzzle(seed, "cloud", i+1)

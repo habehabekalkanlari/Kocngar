@@ -36,22 +36,22 @@ func solveCard(t *testing.T, card solverCard) string {
 	switch card.Kind {
 	case "key_hunt":
 		for symbol, tag := range values {
-			if strings.Contains(card.Task, "the "+symbol+" symbol") {
+			if strings.Contains(card.Task, " "+symbol+" sembolünün") {
 				return tag
 			}
 		}
 	case "decode_chain":
-		tape, err := hex.DecodeString(strings.ReplaceAll(values["Tape"], " ", ""))
+		tape, err := hex.DecodeString(strings.ReplaceAll(values["Şerit"], " ", ""))
 		if err != nil {
 			t.Fatal(err)
 		}
 		slices.Reverse(tape)
-		_, suffix, ok := strings.Cut(card.Task, "append ")
+		_, suffix, ok := strings.Cut(card.Task, "ardından ")
 		if ok {
-			return string(tape) + strings.TrimSuffix(suffix, ".")
+			return string(tape) + strings.TrimSuffix(suffix, " ekleyin.")
 		}
 	case "logic_gate":
-		top, bottom := values["Top"], values["Bottom"]
+		top, bottom := values["Üst"], values["Alt"]
 		if len(top) == 8 && len(bottom) == 8 {
 			bits := []byte("00000000")
 			for i := range bits {
@@ -59,11 +59,11 @@ func solveCard(t *testing.T, card solverCard) string {
 					bits[i] = '1'
 				}
 			}
-			return string(bits) + values["Suffix"]
+			return string(bits) + values["Son ek"]
 		}
 	case "privilege_ladder":
-		for _, badge := range strings.Split(values["Low to high"], "; ") {
-			if tag, ok := strings.CutSuffix(badge, " adds marking"); ok {
+		for _, badge := range strings.Split(values["Az yetkiden çoğa"], "; ") {
+			if tag, ok := strings.CutSuffix(badge, " işaretleme ekler"); ok {
 				return tag
 			}
 		}
@@ -75,9 +75,9 @@ func solveCard(t *testing.T, card solverCard) string {
 				route[from] = to
 			}
 		}
-		return route[route[values["Start (*)"]]]
+		return route[route[values["Başlangıç (*)"]]]
 	case "time_gate":
-		return values["Receipt"]
+		return values["Makbuz"]
 	case "social_proof":
 		seen := make(map[string]bool)
 		for _, tag := range values {
@@ -138,7 +138,7 @@ func TestEndlessSolver(t *testing.T) {
 		}
 		if level == 5 {
 			old := get(firstSubmit)
-			if old.Level != 1 || old.Receipt != "Previously unlocked" || old.Progress != room.Progress {
+			if old.Level != 1 || old.Receipt != "Önceden açılmıştı" || old.Progress != room.Progress {
 				t.Fatalf("failed to revalidate level 1: %+v", old)
 			}
 		}

@@ -36,7 +36,7 @@ func TestFictionIsolationAndReplay(t *testing.T) {
 			}
 			encoded, _ := json.Marshal(" — " + note)
 			suffix = string(encoded[1 : len(encoded)-1])
-			if !strings.Contains(got.Body, `"status":"deploying`+suffix+`"`) {
+			if !strings.Contains(got.Body, `"status":"dağıtılıyor`+suffix+`"`) {
 				t.Fatalf("%s: missing deployment note", route)
 			}
 		}
@@ -122,7 +122,7 @@ func TestRotationAndMaintenance(t *testing.T) {
 	v.Step, v.Source = 12, source
 	current := document(t, v)
 	if current["service"] != old["service"] || Source(testKey, current["access"].(string)) != v.ID+"_access_1" ||
-		current["deployment"].(object)["status"] != "review required" {
+		current["deployment"].(object)["status"] != "inceleme gerekli" {
 		t.Fatal("stale marker or rotation mismatch")
 	}
 	v.ID = engine.Hash(testKey, "two")
@@ -215,7 +215,7 @@ func TestCampaignStructureAndIsolation(t *testing.T) {
 func TestAffinityAndReplay(t *testing.T) {
 	v := view("/robots.txt", 5)
 	v.Theme, v.Affinity = "api", "admin"
-	if !strings.Contains(Render(testKey, v).Body, "Operations") {
+	if !strings.Contains(Render(testKey, v).Body, "Operasyonlar") {
 		t.Fatal("fallback ignored dominant theme")
 	}
 	for _, route := range []string{"repo", "backup", "archive", "admin", "approval", "history", "manifest", "staging", "api"} {

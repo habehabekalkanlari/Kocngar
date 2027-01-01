@@ -40,7 +40,7 @@ func twinResponse(key []byte, v View) (Response, bool) {
 		n := v.Page*pageSize + i
 		return object{
 			"id": readRef(key, v, "twinitem", n), "owner_id": owner,
-			"label": fmt.Sprintf("Entry %d", n), "state": "draft",
+			"label": fmt.Sprintf("Girdi %d", n), "state": "taslak",
 		}
 	}
 	action := reviewAction(key, v, "twin", "inspect_entry", readRef(key, v, "twinitem", v.Page*pageSize))
@@ -59,7 +59,7 @@ func twinResponse(key []byte, v View) (Response, bool) {
 	case "item":
 		data["item"] = item(0)
 	case "identity":
-		data["identity"] = object{"id": owner, "role": "viewer"}
+		data["identity"] = object{"id": owner, "role": "izleyici"}
 	}
 	return jsonResponse(200, data), true
 }

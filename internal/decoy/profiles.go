@@ -2,6 +2,7 @@ package decoy
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/saenel/ArtexFight/internal/engine"
 )
@@ -54,21 +55,22 @@ func profileResponse(key []byte, v View) (Response, bool) {
 		row := object{"id": readRef(key, v, v.Profile+s.collection, n), s.reference: parents[n%len(parents)]}
 		switch v.Profile {
 		case "wordpress":
-			row["title"], row["status"] = object{"rendered": fmt.Sprintf("Update %d", n)}, "publish"
+			row["title"], row["status"] = object{"rendered": fmt.Sprintf("Güncelleme %d", n)}, "yayında"
 		case "ecommerce":
 			row["currency"], row["total_cents"] = "USD", 1200+n%5000
 		case "saas":
-			row["plan"], row["seats"] = "team", 5+n%20
+			row["plan"], row["seats"] = "ekip", 5+n%20
 		case "rest":
-			row["type"], row["status"] = "document", "pending"
+			row["type"], row["status"] = "belge", "bekliyor"
 		case "graphql":
-			row["__typename"], row["state"] = "Issue", "OPEN"
+			row["__typename"], row["state"] = "Konu", "AÇIK"
 		case "enterprise":
-			row["email"] = fmt.Sprintf("staff-%s-%d@example.invalid", seed, n)
+			local := strings.ToLower(strings.ReplaceAll(personName(seed, n), " ", "."))
+			row["email"] = fmt.Sprintf("%s.%s-%d@example.invalid", local, seed, n)
 		case "cloud":
-			row["region"], row["state"] = "west-1", "running"
+			row["region"], row["state"] = "batı-1", "çalışıyor"
 		case "custom":
-			row["label"], row["state"] = fmt.Sprintf("Record %d", n), "draft"
+			row["label"], row["state"] = fmt.Sprintf("Kayıt %d", n), "taslak"
 		}
 		rows[i] = row
 	}

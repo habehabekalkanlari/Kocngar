@@ -94,7 +94,7 @@ def demo(exe, adapters):
                         except OSError:
                             time.sleep(.05)
                     assert node.poll() is None
-                    assert b"Operations" in get(3000, "/admin", "adapter-js", Authorization="Bearer " + token)[1]
+                    assert b"Operasyonlar" in get(3000, "/admin", "adapter-js", Authorization="Bearer " + token)[1]
                 finally:
                     node.terminate()
                     node.wait()
