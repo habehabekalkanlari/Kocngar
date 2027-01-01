@@ -149,3 +149,53 @@ func TestLegacyRecordWithoutAgentStaysCompatible(t *testing.T) {
 		t.Fatalf("campaign json = %s (%v)", b, err)
 	}
 }
+
+func TestObserveAgentBadgeSurvivesRead(t *testing.T) {
+	l := Open(t.TempDir(), Alerts{})
+	base := time.Now().UTC().Add(-time.Hour)
+	add := func(id, agent string, score int, step int) {
+		e := Event{At: base}
+		e.ID, e.Step, e.State = id, step, "observe"
+		e.Agent, e.AgentScore = agent, score
+		l.Add(e)
+	}
+	add("open", "OpenCode", 80, 0)
+	add("curl", "curl", 40, 0)
+	l.Close()
+
+	s, _ := l.Read("")
+	if c := s.Campaigns["open"]; c == nil || c.Agent != "OpenCode" || c.AgentScore != 80 {
+		t.Fatalf("badge-scoring agent campaign lost on read: %+v", c)
+	}
+	if c := s.Campaigns["curl"]; c != nil {
+		t.Fatalf("low-score agent campaign should stay hidden: %+v", c)
+	}
+}
+
+func TestLegacyObserveLineWithoutAgentStillReadsDecoyTotals(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Now().UTC()
+	legacy, err := json.Marshal(map[string]any{
+		"At": now.Add(-time.Minute), "ID": "old", "Step": 0, "State": "observe", "Phase": "Keşif",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, err := json.Marshal(map[string]any{
+		"At": now, "ID": "old", "Step": 1, "State": "decoy", "Phase": "Keşif",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := append(append(legacy, '\n'), append(current, '\n')...)
+	if err := os.WriteFile(filepath.Join(dir, now.Format(time.DateOnly)+".jsonl"), body, 0600); err != nil {
+		t.Fatal(err)
+	}
+	l := Open(dir, Alerts{})
+	defer l.Close()
+	s, _ := l.Read("")
+	c := s.Campaigns["old"]
+	if c == nil || c.Requests != 2 || c.Diverted != 1 || c.Agent != "" || c.AgentScore != 0 {
+		t.Fatalf("legacy campaign = %+v", c)
+	}
+}

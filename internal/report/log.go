@@ -529,7 +529,7 @@ func (l *Log) Read(id string) (Summary, []Event) {
 		})
 	}
 	for k, t := range s.Campaigns {
-		if t.Diverted == 0 && t.Canaries == 0 && t.ShadowWrites == 0 && t.Games == nil {
+		if t.Diverted == 0 && t.Canaries == 0 && t.ShadowWrites == 0 && t.Games == nil && t.AgentScore < 50 {
 			delete(s.Campaigns, k)
 		}
 	}
