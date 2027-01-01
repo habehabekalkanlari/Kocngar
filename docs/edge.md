@@ -8,7 +8,7 @@ for the endpoint):
 edge:
   enabled: true
   webhook: https://127.0.0.1:9443/feedback
-  token_env: ARTEXFIGHT_EDGE_TOKEN
+  token_env: KOCNGAR_EDGE_TOKEN
   ttl_seconds: 60
   queue_size: 128
 ```

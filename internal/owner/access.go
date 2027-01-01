@@ -92,7 +92,7 @@ func (a *Access) Protect(next http.Handler) http.Handler {
 		if a.Enabled() {
 			user, pass, ok := r.BasicAuth()
 			if !ok || user != "owner" || !hmac.Equal([]byte(pass), []byte(a.password)) {
-				w.Header().Set("WWW-Authenticate", `Basic realm="ArtexFight"`)
+				w.Header().Set("WWW-Authenticate", `Basic realm="Koçngar"`)
 				http.Error(w, "dashboard authentication required", 401)
 				return
 			}
@@ -176,7 +176,7 @@ func (a *Access) manage(w http.ResponseWriter, r *http.Request) {
 	}{rows, a.site, token})
 }
 
-var page = template.Must(template.New("manage").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>ArtexFight · Exceptions</title>
+var page = template.Must(template.New("manage").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Koçngar · Exceptions</title>
 <style>body{background:#10151d;color:#eee;font:17px system-ui;margin:6vw;max-width:720px}input,button{padding:.6em;margin:.3em}a{color:#7eead3}</style>
 <a href="/">Dashboard</a><h1>Temporary exceptions</h1>
 {{if .Ticket}}<form method="post" action="{{.Site}}/.well-known/af-owner"><input type="hidden" name="ticket" value="{{.Ticket}}"><button>This was me · bypass for 15 minutes</button> {{.Site}}</form><p>Use within one minute. This applies only to this browser.</p>{{end}}

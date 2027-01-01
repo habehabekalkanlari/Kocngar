@@ -76,7 +76,7 @@ func newSender(c Config, transport http.RoundTripper) (*Edge, error) {
 		c.QueueSize = 128
 	}
 	if c.TokenEnv == "" {
-		c.TokenEnv = "ARTEXFIGHT_EDGE_TOKEN"
+		c.TokenEnv = "KOCNGAR_EDGE_TOKEN"
 	}
 	if c.TTLSeconds < 1 || c.TTLSeconds > 300 || c.QueueSize < 1 || c.QueueSize > 4096 {
 		return nil, errors.New("edge: ttl_seconds must be 1..300 and queue_size 1..4096")

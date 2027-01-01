@@ -8,7 +8,7 @@ export CGO_ENABLED=0
 set --
 for os in linux darwin windows; do
   for arch in amd64 arm64; do
-    name=artexfight-$os-$arch
+    name=kocngar-$os-$arch
     if [ "$os" = windows ]; then name=$name.exe; fi
     GOOS=$os GOARCH=$arch go build -trimpath -buildvcs=false \
       -ldflags="-s -w -X main.version=$version" -o "dist/$name" ./cmd/artexfight

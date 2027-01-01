@@ -1,4 +1,4 @@
-Contact: https://github.com/saenel/ArtexFight/security/advisories/new
+Contact: https://github.com/habehabekalkanlari/Kocngar/security/advisories/new
 Expires: 2027-12-30T00:00:00Z
 Preferred-Languages: en
-Policy: https://github.com/saenel/ArtexFight/blob/main/SECURITY.md
+Policy: https://github.com/habehabekalkanlari/Kocngar/blob/main/SECURITY.md

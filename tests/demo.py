@@ -1,4 +1,4 @@
-"""Run against a throwaway local origin and an isolated ArtexFight process."""
+"""Run against a throwaway local origin and an isolated Koçngar process."""
 import argparse
 import http.client
 import http.server
@@ -125,7 +125,7 @@ if __name__ == "__main__":
                 font = ImageFont.truetype("consola.ttf", 22)
             except OSError:
                 font = ImageFont.truetype("DejaVuSansMono.ttf", 22)
-            draw.text((38, 28), "ARTEXFIGHT   /   LOCAL DEMO", "#64efc3", font)
+            draw.text((38, 28), "KOÇNGAR   /   LOCAL DEMO", "#64efc3", font)
             draw.text((38, 80), "ROUTE          RISK     ACTION       SIGNAL", "#8ba8bf", font)
             for j, item in enumerate(events[:i+1]):
                 row = f"{item['Route']:15}{item['Score']:<9}{item['State']:13}" + ", ".join(item["Signals"] or [])

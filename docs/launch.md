@@ -10,31 +10,31 @@ The interesting question for a defender is whether the application still had to 
 
 The [architecture](architecture.md) keeps the generator separate from application responses. Site owners can start in observe mode, compare normal browsing with synthetic probes, then decide which thresholds make sense. The proxy is an extra layer: it cannot fix an exposed configuration file or replace application authorization.
 
-Try the [MIT-licensed preview](https://github.com/saenel/ArtexFight) and send us a synthetic example of a normal workflow that looks suspicious. Those examples matter as much as new detection rules.
+Try the [MIT-licensed preview](https://github.com/habehabekalkanlari/Kocngar) and send us a synthetic example of a normal workflow that looks suspicious. Those examples matter as much as new detection rules.
 
 ## LinkedIn · English
 
 What if a scanner found a token that opened nothing but told you exactly which synthetic configuration it had read?
 
-ArtexFight is a defensive Go proxy. In our six-request local demo, it diverted three requests, caught one synthetic token being reused, and sent zero requests to the application after diversion. You can replay the generated responses from the local dashboard.
+Koçngar is a defensive Go proxy. In our six-request local demo, it diverted three requests, caught one synthetic token being reused, and sent zero requests to the application after diversion. You can replay the generated responses from the local dashboard.
 
 The preview is open source. I'd especially welcome false-positive reports from teams testing real browsing patterns in observe mode.
 
-https://github.com/saenel/ArtexFight
+https://github.com/habehabekalkanlari/Kocngar
 
 ## LinkedIn · עברית
 
 מה קורה כשסורק מוצא אסימון שלא מעניק גישה לשום מערכת, אבל מאפשר לנו לזהות מאיזה קובץ הגדרות מדומה הוא הגיע?
 
-ArtexFight הוא פרוקסי הגנתי שכתבנו ב־Go. בהדגמה מקומית של שש בקשות, שלוש הופנו לסביבה מדומה וזיהינו שימוש חוזר באסימון. מרגע ההפניה, אף בקשה נוספת לא הגיעה לאפליקציה. בלוח הבקרה המקומי אפשר לשחזר את התשובות שנשלחו.
+Koçngar הוא פרוקסי הגנתי שכתבנו ב־Go. בהדגמה מקומית של שש בקשות, שלוש הופנו לסביבה מדומה וזיהינו שימוש חוזר באסימון. מרגע ההפניה, אף בקשה נוספת לא הגיעה לאפליקציה. בלוח הבקרה המקומי אפשר לשחזר את התשובות שנשלחו.
 
 גרסת התצוגה המקדימה פתוחה לקהילה. נשמח במיוחד לדוגמאות שבהן גלישה רגילה סומנה בטעות כחשודה במצב תצפית.
 
-https://github.com/saenel/ArtexFight
+https://github.com/habehabekalkanlari/Kocngar
 
 ## X
 
-They came to hunt. They got trapped. ArtexFight is a Go reverse proxy with synthetic decoys, canary alerts and local replay. Try the six-request demo and see what reached the origin. MIT preview: https://github.com/saenel/ArtexFight
+They came to hunt. They got trapped. Koçngar is a Go reverse proxy with synthetic decoys, canary alerts and local replay. Try the six-request demo and see what reached the origin. MIT preview: https://github.com/habehabekalkanlari/Kocngar
 
 ## 60-second screen recording
 

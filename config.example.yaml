@@ -29,7 +29,7 @@ trusted_proxies: []
 llm:
   enabled: false
   provider: ""
-  api_key_env: ARTEXFIGHT_LLM_API_KEY
+  api_key_env: KOCNGAR_LLM_API_KEY
   model: ""
   base_url: ""
   daily_budget_usd: 5

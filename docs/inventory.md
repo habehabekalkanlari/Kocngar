@@ -1,6 +1,6 @@
 # Offline OpenAPI inventory
 
-Run `artexfight -inspect-openapi FILE` explicitly with a local OpenAPI 3.x JSON
+Run `kocngar -inspect-openapi FILE` explicitly with a local OpenAPI 3.x JSON
 file. Inspection reads one regular file (up to 8 MiB), makes no network requests
 and never affects scoring. It requires a `paths` object and counts up to 10,000
 method/path pairs. It never resolves `$ref`; referenced path items and operations

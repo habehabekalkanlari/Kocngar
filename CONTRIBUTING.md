@@ -20,6 +20,6 @@ sequences:
     weight: 5
 ```
 
-Run `artexfight -check-signatures signatures` on the complete set (40 sequences shipped, 96 maximum). Include synthetic fixtures for a match, a near-miss below enforcement and a normal journey. For overlapping rules, check that all matching names appear and only the largest bonus applies per request.
+Run `kocngar -check-signatures signatures` on the complete set (40 sequences shipped, 96 maximum). Include synthetic fixtures for a match, a near-miss below enforcement and a normal journey. For overlapping rules, check that all matching names appear and only the largest bonus applies per request.
 
 Describe provenance, evidence limits, likely false positives and [offline rollback](docs/detection.md#updating-rules-offline). Synthetic fixtures demonstrate mechanics, not real-world accuracy. Neither pack names nor User-Agent matches establish attribution. Never submit raw logs, tokens, real targets, executable artifacts or instructions for visiting clients.

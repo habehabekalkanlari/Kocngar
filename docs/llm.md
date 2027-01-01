@@ -10,7 +10,7 @@ Copy `config.example.yaml` to `config.yaml`. Keep `decoy.llm` false. Use the sep
 llm:
   enabled: true
   provider: openai
-  api_key_env: ARTEXFIGHT_LLM_API_KEY
+  api_key_env: KOCNGAR_LLM_API_KEY
   model: gpt-4o-mini
   base_url: ""
   daily_budget_usd: 5
@@ -21,7 +21,7 @@ llm:
   output_usd_per_million: 40
 ```
 
-Supply the key through the service's environment, preferably from a secret manager. For an interactive Bash session, `read -rs ARTEXFIGHT_LLM_API_KEY` followed by `export ARTEXFIGHT_LLM_API_KEY` avoids placing the value in shell history. Never put a key in YAML or in `base_url`. Run `./artexfight -config config.yaml`. For Compose, put `AF_CONFIG=./config.yaml` in `.env`, export the key in the shell and run `docker compose up -d --force-recreate`. Compose forwards the default variable; custom names require a matching environment mapping.
+Supply the key through the service's environment, preferably from a secret manager. For an interactive Bash session, `read -rs KOCNGAR_LLM_API_KEY` followed by `export KOCNGAR_LLM_API_KEY` avoids placing the value in shell history. Never put a key in YAML or in `base_url`. Run `./kocngar -config config.yaml`. For Compose, put `AF_CONFIG=./config.yaml` in `.env`, export the key in the shell and run `docker compose up -d --force-recreate`. Compose forwards the default variable; custom names require a matching environment mapping.
 
 | Provider | Endpoint and model |
 |---|---|
@@ -55,8 +55,8 @@ The dashboard and `/llm` show provider, model, status, calls and reserved/settle
 ## Reproduce without sending any data externally
 
 ```sh
-go build -o artexfight ./cmd/artexfight
-python tests/brain_demo.py ./artexfight
+go build -o kocngar ./cmd/artexfight
+python tests/brain_demo.py ./kocngar
 go test ./internal/llm ./tests
 ```
 

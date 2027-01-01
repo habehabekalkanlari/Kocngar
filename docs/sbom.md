@@ -1,7 +1,7 @@
 # Go release SBOMs
 
 `sh scripts/release.sh TAG` writes a CycloneDX 1.5 JSON file beside each
-binary, for example `dist/artexfight-linux-amd64.cdx.json`. The release
+binary, for example `dist/kocngar-linux-amd64.cdx.json`. The release
 workflow signs `SHA256SUMS`, which covers the binaries, their SBOMs and
 `NOTICES.txt`. [Verify the downloads](verification.md) before use.
 

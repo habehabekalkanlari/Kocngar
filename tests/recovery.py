@@ -1,4 +1,4 @@
-"""Crash recovery integration test: python tests/recovery.py ./artexfight"""
+"""Crash recovery integration test: python tests/recovery.py ./kocngar"""
 import hmac
 import http.client
 import http.cookies

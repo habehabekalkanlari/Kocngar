@@ -74,8 +74,8 @@ shield. As with any query parameter, front proxies may log submitted answers.
 ```sh
 go test ./internal/games ./internal/report
 go test -count=1 -v -run 'TestEndless|TestValidationEndless|TestLatency' ./tests
-go build -o artexfight ./cmd/artexfight
-python tests/endless_recovery.py ./artexfight
+go build -o kocngar ./cmd/artexfight
+python tests/endless_recovery.py ./kocngar
 ```
 
 The solver reads public JSON and follows links for 21 levels. Other cases cover

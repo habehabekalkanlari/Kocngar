@@ -14,7 +14,7 @@ import (
 
 func TestSender(t *testing.T) {
 	token := strings.Repeat("x", 32)
-	t.Setenv("ARTEXFIGHT_EDGE_TOKEN", token)
+	t.Setenv("KOCNGAR_EDGE_TOKEN", token)
 	got := make(chan Event, 3)
 	release := make(chan struct{})
 	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -79,7 +79,7 @@ func TestSender(t *testing.T) {
 }
 
 func TestConfiguration(t *testing.T) {
-	t.Setenv("ARTEXFIGHT_EDGE_TOKEN", strings.Repeat("x", 32))
+	t.Setenv("KOCNGAR_EDGE_TOKEN", strings.Repeat("x", 32))
 	for _, c := range []Config{
 		{Webhook: "http://localhost"},
 		{Webhook: "https://localhost/?token=x"},

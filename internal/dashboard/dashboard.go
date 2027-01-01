@@ -75,9 +75,9 @@ func New(l *report.Log, key []byte, settings any, related ...func(string) any) h
 	})
 }
 
-const ui = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ArtexFight / Watch</title>
+const ui = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Koçngar / Watch</title>
 <style>body{background:#09141c;color:#def2ed;font:16px system-ui;margin:6vw}a,b{color:#51e7b1}article{padding:20px;border:1px solid #27404e;border-radius:12px;margin:12px 0;background:#10212c}h1{font-size:40px}small{color:#95b7c8}pre{white-space:pre-wrap}</style>
-<b>ARTEX / FIGHT</b> &nbsp; <small>LOCAL · LAST 7 DAYS</small><h1 id=total>Loading…</h1><p id=overview></p><a href=/report>Weekly report</a> · <a href=/settings>Settings</a> · <a href=/manage>Temporary exceptions</a><pre id=signals></pre>
+<b>Koçngar</b> &nbsp; <small>LOCAL · LAST 7 DAYS</small><h1 id=total>Loading…</h1><p id=overview></p><a href=/report>Weekly report</a> · <a href=/settings>Settings</a> · <a href=/manage>Temporary exceptions</a><pre id=signals></pre>
 <pre id="games" hidden></pre><p id="runtime"></p><p><span id="brain"></span> <button hidden id="disable">Disable LLM</button></p>
 <small>Counts cover listed campaigns, including requests before the first diversion. Origin counts routing decisions. Wait adds up across requests. Alert acknowledgments come from transports and do not confirm human receipt.</small><main></main>
 <script>

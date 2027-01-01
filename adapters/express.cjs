@@ -2,7 +2,7 @@
 const http = require('node:http')
 const allowed = ['user-agent', 'accept-language', 'sec-ch-ua', 'referer', 'authorization', 'x-api-key', 'cookie']
 
-module.exports = function artexfight(port = 9091) {
+module.exports = function kocngar(port = 9091) {
   return (req, res, next) => {
     const headers = { 'x-af-peer': req.socket.remoteAddress }
     for (const name of allowed) if (req.headers[name]) headers[name] = req.headers[name]

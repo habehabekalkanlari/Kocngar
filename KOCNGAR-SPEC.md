@@ -1,8 +1,8 @@
-# ArtexFight — developer specification
+# Koçngar — developer specification
 
 **They came to hunt. They got trapped.**
 
-Repository: [saenel/ArtexFight](https://github.com/saenel/ArtexFight) · MIT
+Repository: [habehabekalkanlari/Kocngar](https://github.com/habehabekalkanlari/Kocngar) · MIT
 
 This is the product target. The [README](README.md) and [operator guide](docs/operations.md) describe the current preview. A requirement is not a verified result.
 
@@ -71,4 +71,4 @@ Report seven-day and per-campaign totals: diverted requests, origin decisions be
 | Evidence | Verify deterministic response replay, deployment-specific markers, credential redaction, alert delivery and rolling summaries |
 | Outcomes | Evaluate a target above 95% diversion on sustained simulated campaigns and under five minutes to received alerts. Publish denominators, exclusions and test conditions |
 
-The preview includes a local demo, synthetic Go tests, framework adapters and a Docker build definition. Production sign-off still requires deployment-specific failover testing, realistic workload and false-positive evaluation, alert delivery checks and reviewed research-derived packs. Track community updates via the [signature history](https://github.com/saenel/ArtexFight/commits/main/signatures/). See [contribution guidelines](CONTRIBUTING.md), [disclosure policy](SECURITY.md) and [launch drafts](docs/launch.md).
+The preview includes a local demo, synthetic Go tests, framework adapters and a Docker build definition. Production sign-off still requires deployment-specific failover testing, realistic workload and false-positive evaluation, alert delivery checks and reviewed research-derived packs. Track community updates via the [signature history](https://github.com/habehabekalkanlari/Kocngar/commits/main/signatures/). See [contribution guidelines](CONTRIBUTING.md), [disclosure policy](SECURITY.md) and [launch drafts](docs/launch.md).

@@ -1,4 +1,4 @@
-"""Usage: python tests/defaults.py ./artexfight"""
+"""Usage: python tests/defaults.py ./kocngar"""
 import argparse
 import http.server
 import json
@@ -24,7 +24,7 @@ def check_compose():
 
 def check_requests(proc, front, dash, data):
     for _ in range(100):
-        assert proc.poll() is None, "ArtexFight exited during startup"
+        assert proc.poll() is None, "Koçngar exited during startup"
         try:
             settings = json.loads(get(dash, "/settings")[1])
             assert settings["mode"] == "observe", settings
@@ -33,7 +33,7 @@ def check_requests(proc, front, dash, data):
         except OSError:
             time.sleep(.05)
     else:
-        raise TimeoutError("ArtexFight did not start")
+        raise TimeoutError("Koçngar did not start")
 
     for path in ("/robots.txt", "/sitemap.xml", "/openapi.json", "/.git/HEAD", "/.env", "/admin"):
         assert get(front, path, "ARTEX") == (200, b"origin"), path

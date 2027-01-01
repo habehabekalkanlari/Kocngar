@@ -1,14 +1,14 @@
-# Verify ArtexFight releases
+# Verify Koçngar releases
 
 Use [Cosign v3.1.7](https://github.com/sigstore/cosign/releases/tag/v3.1.7)
-and Bash. Choose the exact tag from [GitHub Releases](https://github.com/saenel/ArtexFight/releases).
+and Bash. Choose the exact tag from [GitHub Releases](https://github.com/habehabekalkanlari/Kocngar/releases).
 These checks require the GitHub Actions OIDC identity of the release workflow
 for that tag. Older releases without signatures cannot pass them.
 
 ```bash
 set -euo pipefail
 read -rp 'Release tag (including v): ' tag
-identity="https://github.com/saenel/ArtexFight/.github/workflows/release.yml@refs/tags/$tag"
+identity="https://github.com/habehabekalkanlari/Kocngar/.github/workflows/release.yml@refs/tags/$tag"
 issuer=https://token.actions.githubusercontent.com
 ```
 
@@ -19,10 +19,10 @@ The workflow signs `SHA256SUMS` after adding the compressed Docker archive.
 Verify the signature before checking the selected file with GNU `sha256sum`.
 
 ```bash
-asset=artexfight-linux-amd64
+asset=kocngar-linux-amd64
 # For an offline Docker installation, use this instead:
-# asset=artexfight-image-linux-amd64.tar.gz
-base="https://github.com/saenel/ArtexFight/releases/download/$tag"
+# asset=kocngar-image-linux-amd64.tar.gz
+base="https://github.com/habehabekalkanlari/Kocngar/releases/download/$tag"
 for file in SHA256SUMS SHA256SUMS.sigstore.json "$asset"; do
   curl -fLsS "$base/$file" -o "$file"
 done
@@ -38,8 +38,8 @@ On the offline host, check the transferred bytes before loading:
 ```bash
 read -rp 'Verified archive SHA-256: ' expected
 [[ "$expected" =~ ^[0-9a-f]{64}$ ]] &&
-  printf '%s  artexfight-image-linux-amd64.tar.gz\n' "$expected" | sha256sum --check --strict &&
-  docker load -i artexfight-image-linux-amd64.tar.gz
+  printf '%s  kocngar-image-linux-amd64.tar.gz\n' "$expected" | sha256sum --check --strict &&
+  docker load -i kocngar-image-linux-amd64.tar.gz
 ```
 
 ## Registry image
@@ -50,7 +50,7 @@ compressed archive. Verify and pull the same immutable reference:
 
 ```bash
 read -rp 'Image digest (including sha256:): ' digest
-image="ghcr.io/saenel/artexfight@$digest"
+image="ghcr.io/habehabekalkanlari/kocngar@$digest"
 [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] &&
   cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$image" &&
   docker pull "$image"

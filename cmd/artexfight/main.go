@@ -117,7 +117,7 @@ func main() {
 		return
 	}
 	if *showVersion {
-		fmt.Println("ArtexFight", version)
+		fmt.Println("Koçngar", version)
 		return
 	}
 	c := config{Upstream: "http://localhost:3000", Listen: ":8080", Dashboard: "127.0.0.1:9090", Mode: "observe", Thresholds: engine.Thresholds{Challenge: 40, Decoy: 70, Burn: 90}}
@@ -235,7 +235,7 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	var graph correlation.Graph
-	shareKey := os.Getenv("ARTEXFIGHT_CORRELATION_KEY")
+	shareKey := os.Getenv("KOCNGAR_CORRELATION_KEY")
 	if c.Correlation.Directory != "" {
 		go exchange(ctx, &graph, c.Correlation.Directory, c.Correlation.Node, shareKey)
 	}
@@ -283,7 +283,7 @@ func main() {
 		servers = append(servers, serve(c.Middleware, http.HandlerFunc(shield.Middleware)))
 	}
 	servers = append(servers, serve(c.Listen, shield))
-	log.Printf("ArtexFight %s ready | mode: %s | origin: %s | alerts enabled: %t", version, c.Mode, u.Host, c.Alerts != (report.Alerts{}))
+	log.Printf("Koçngar %s ready | mode: %s | origin: %s | alerts enabled: %t", version, c.Mode, u.Host, c.Alerts != (report.Alerts{}))
 	if c.Dashboard != "" {
 		host, port, _ := net.SplitHostPort(c.Dashboard)
 		if host == "" {

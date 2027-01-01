@@ -16,7 +16,7 @@ type Config struct {
 }
 
 func Defaults() Config {
-	return Config{APIKeyEnv: "ARTEXFIGHT_LLM_API_KEY", DailyBudgetUSD: 5, CampaignBudgetUSD: 1, TimeoutSeconds: 10, MaxTokensPerCall: 1500, InputUSDPerMillion: 10, OutputUSDPerMillion: 40}
+	return Config{APIKeyEnv: "KOCNGAR_LLM_API_KEY", DailyBudgetUSD: 5, CampaignBudgetUSD: 1, TimeoutSeconds: 10, MaxTokensPerCall: 1500, InputUSDPerMillion: 10, OutputUSDPerMillion: 40}
 }
 
 type Usage struct{ Input, Output int64 }

@@ -245,7 +245,7 @@ func (l *Log) acknowledge(e Event) {
 
 func (n notification) payload() []byte {
 	if n.resource {
-		return []byte(`{"message":"Storage or capacity degraded. Check ArtexFight logs and dashboard."}`)
+		return []byte(`{"message":"Storage or capacity degraded. Check Koçngar logs and dashboard."}`)
 	}
 	if n.budget {
 		return []byte(`{"message":"LLM budget has reached 80%."}`)
@@ -330,7 +330,7 @@ func mail(to string, data []byte) error {
 	if err != nil {
 		return err
 	}
-	if _, err = fmt.Fprintf(w, "Subject: ArtexFight incident\r\n\r\n%s\r\n", data); err != nil {
+	if _, err = fmt.Fprintf(w, "Subject: Koçngar incident\r\n\r\n%s\r\n", data); err != nil {
 		return err
 	}
 	return w.Close()
@@ -563,7 +563,7 @@ func describeTotals(w io.Writer, t Overview) {
 }
 
 func Describe(w io.Writer, s Summary, events []Event) {
-	fmt.Fprintf(w, "ArtexFight | last 7 days | Campaigns: %d\n", len(s.Campaigns))
+	fmt.Fprintf(w, "Koçngar | last 7 days | Campaigns: %d\n", len(s.Campaigns))
 	describeTotals(w, s.Overview())
 	fmt.Fprintf(w, "Wait is summed across requests (%.4g request-hours). Detection means the first observed diversion. Origin counts routing decisions, not successful responses.\nDropped records or alerts since startup: %d\n", float64(s.WaitMS)/3600000, s.Dropped)
 	names := make([]string, 0, len(s.Signals))

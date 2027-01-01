@@ -1,4 +1,4 @@
-"""Integration test: python tests/endless_recovery.py ./artexfight"""
+"""Integration test: python tests/endless_recovery.py ./kocngar"""
 from contextlib import contextmanager
 import http.client
 import http.cookies

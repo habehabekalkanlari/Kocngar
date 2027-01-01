@@ -20,7 +20,7 @@ Create a dedicated local directory accessible only to trusted participating proc
 correlation: {directory: /srv/artex/correlation, node: edge-1}
 ```
 
-Set `ARTEXFIGHT_CORRELATION_KEY` to the same independent random secret of at least 32 characters on each instance. Omit the configuration to keep correlation local. The shared key authenticates membership, not individual authors: any key holder can sign for any node. Files are authenticated, not encrypted. Use a common service account with private directory permissions and a filesystem supporting atomic replacement.
+Set `KOCNGAR_CORRELATION_KEY` to the same independent random secret of at least 32 characters on each instance. Omit the configuration to keep correlation local. The shared key authenticates membership, not individual authors: any key holder can sign for any node. Files are authenticated, not encrypted. Use a common service account with private directory permissions and a filesystem supporting atomic replacement.
 
 Every 30 seconds off the request path, `Exchange` replaces `artex-v1-<node>` by renaming a closed temporary file in that directory. Each file contains an HMAC-SHA256 tag binding the version, node and JSON payload, followed by the timestamp and up to 512 local sketches. Peer evidence is never re-exported. Each pass lists at most 64 entries and checks at most 16 peer files of up to 64 KiB each. Remove retired nodes' files; stale files remain on disk and count against the scan budget.
 

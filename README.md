@@ -1,4 +1,8 @@
-# ArtexFight
+# Koçngar
+
+Koçngar, saenel/ArtexFight projesinin fork'udur (MIT).
+
+<p align="center"><img src="docs/logo.png" width="320" alt="Koçngar"></p>
 
 **Autonomous AI Attack Defense and Deception Platform**
 
@@ -6,7 +10,7 @@ Detect. Isolate. Deceive. Learn. Protect.
 
 **They came to hunt. They got trapped.**
 
-![ArtexFight: an autonomous attack agent trapped in a red laser cage. Detect. Deceive. Burn.](docs/banner.jpg)
+![Koçngar: an autonomous attack agent trapped in a red laser cage. Detect. Deceive. Burn.](docs/banner.jpg)
 
 An HTTP reverse proxy for site owners who want to spot automated reconnaissance, divert suspicious sessions into a synthetic application, and see what happened next. Built as a contribution to the global cybersecurity community, free for every organization.
 
@@ -16,16 +20,16 @@ Created by [@saenel](https://github.com/saenel), who reports researching 1,000+ 
 
 **Free and open source · [MIT License](LICENSE) · Go · Defensive preview**
 
-Anyone can inspect, self-host, modify and redistribute ArtexFight, including for commercial use, under the MIT terms. No subscription, license server, cloud account or default telemetry. [Read the source](cmd/artexfight/main.go) · [Review the signatures](signatures/) · [Build it yourself](#build-from-source-and-run-the-isolated-demo) · [Contribute](CONTRIBUTING.md)
+Anyone can inspect, self-host, modify and redistribute Koçngar, including for commercial use, under the MIT terms. No subscription, license server, cloud account or default telemetry. [Read the source](cmd/artexfight/main.go) · [Review the signatures](signatures/) · [Build it yourself](#build-from-source-and-run-the-isolated-demo) · [Contribute](CONTRIBUTING.md)
 
 ![Detect. Deceive. Burn. Behavioral scoring, an adaptive fake world, and burned attacker time and tokens.](docs/three-steps.jpg)
 
-ArtexFight sits between your existing site and its visitors. Keep your application, authentication system and WAF. One Go process runs the proxy, risk engine, decoy generator and dashboard. It stores events locally and needs no external database, AI service or frontend build.
+Koçngar sits between your existing site and its visitors. Keep your application, authentication system and WAF. One Go process runs the proxy, risk engine, decoy generator and dashboard. It stores events locally and needs no external database, AI service or frontend build.
 
 > [!CAUTION]
 > Only protect sites you own or are authorized to defend. Start with observation on real sites. Active diversion can affect legitimate visitors. Read [Caution](#caution) before changing production traffic.
 
-[Watch the 60-second demo (MP4)](https://github.com/saenel/ArtexFight/raw/refs/heads/main/docs/demo.mp4) · [Poster](docs/poster.svg) · [Reproduce the benchmark](docs/benchmark.md) · [Verify releases](docs/verification.md)
+[Watch the 60-second demo (MP4)](https://github.com/habehabekalkanlari/Kocngar/raw/refs/heads/main/docs/demo.mp4) · [Poster](docs/poster.svg) · [Reproduce the benchmark](docs/benchmark.md) · [Verify releases](docs/verification.md)
 
 ![Local demonstration of a simulated campaign crossing the risk thresholds and reusing a canary](docs/demo.gif)
 
@@ -40,20 +44,20 @@ In this six-request simulation, two requests reached the application, one got a 
 For Linux x86-64 containers, including Docker Desktop on Intel/AMD hosts. Run on a test machine with an app reachable on host port 3000. This command binds both ports to loopback for evaluation. No Git, compiler or account is needed.
 
 ```sh
-docker run -d --name artexfight --restart unless-stopped --add-host host.docker.internal:host-gateway -e UPSTREAM=http://host.docker.internal:3000 -e AF_DASHBOARD=:9090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:9090:9090 -v artexfight-data:/data ghcr.io/saenel/artexfight:v0.4.0-preview.1
+docker run -d --name kocngar --restart unless-stopped --add-host host.docker.internal:host-gateway -e UPSTREAM=http://host.docker.internal:3000 -e AF_DASHBOARD=:9090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:9090:9090 -v kocngar-data:/data ghcr.io/habehabekalkanlari/kocngar:v0.4.0-preview.1
 ```
 
-Open [your site through the shield](http://127.0.0.1:8080) and [the dashboard](http://127.0.0.1:9090). For the dashboard, sign in as `owner` with the password from `docker exec artexfight cat /data/dashboard.key`. Check `docker logs artexfight` if the site doesn't load. Stop and remove the test container with `docker rm -f artexfight`; the named data volume remains. Pick **one** installation method to avoid port conflicts.
+Open [your site through the shield](http://127.0.0.1:8080) and [the dashboard](http://127.0.0.1:9090). For the dashboard, sign in as `owner` with the password from `docker exec kocngar cat /data/dashboard.key`. Check `docker logs kocngar` if the site doesn't load. Stop and remove the test container with `docker rm -f kocngar`; the named data volume remains. Pick **one** installation method to avoid port conflicts.
 
-**Offline installation:** transfer the [release assets](https://github.com/saenel/ArtexFight/releases) and verify `SHA256SUMS`. Run `docker load -i artexfight-image-linux-amd64.tar.gz`, then use the command above with the matching version tag. For ARM machines, use a native [binary](#binary-downloads) or build locally.
+**Offline installation:** transfer the [release assets](https://github.com/habehabekalkanlari/Kocngar/releases) and verify `SHA256SUMS`. Run `docker load -i kocngar-image-linux-amd64.tar.gz`, then use the command above with the matching version tag. For ARM machines, use a native [binary](#binary-downloads) or build locally.
 
 ### Docker Compose
 
 You need Docker with Compose, Git and an existing application. This example expects the application on port 3000 of the Docker host. It publishes port 8080 in observe mode.
 
 ```sh
-git clone https://github.com/saenel/ArtexFight.git
-cd ArtexFight
+git clone https://github.com/habehabekalkanlari/Kocngar.git
+cd Kocngar
 docker compose up -d --build
 ```
 
@@ -68,12 +72,12 @@ When ready, configure your HTTPS edge to send traffic to port 8080 and use the p
 <details>
 <summary>Minimal Compose example for an existing project</summary>
 
-Add this service alongside an existing service named `app` on the same private network. Set `build` to the path of the checked-out ArtexFight repository.
+Add this service alongside an existing service named `app` on the same private network. Set `build` to the path of the checked-out Koçngar repository.
 
 ```yaml
 services:
   shield:
-    build: ./ArtexFight
+    build: ./Kocngar
     restart: unless-stopped
     environment:
       UPSTREAM: http://app:3000
@@ -96,39 +100,39 @@ Keep the dashboard network isolated. Other containers on the same bridge can rea
 From the cloned repository, build the local image first. The `:local` tag does not require a published Docker Hub image.
 
 ```sh
-docker build -t artexfight/artexfight:local .
-docker run -d --name artexfight --restart unless-stopped \
+docker build -t kocngar:local .
+docker run -d --name kocngar --restart unless-stopped \
   --add-host host.docker.internal:host-gateway \
   -e UPSTREAM=http://host.docker.internal:3000 -e AF_DASHBOARD=:9090 \
   -p 8080:8080 -p 127.0.0.1:9090:9090 \
-  -v artexfight-data:/data artexfight/artexfight:local
+  -v kocngar-data:/data kocngar:local
 ```
 
 For an app on the same Docker network, add `--network YOUR_NETWORK` and use its service name, e.g. `UPSTREAM=http://app:3000`. Inside a container, `localhost` refers to that container. For automatic bypass during an outage, put a [failover-capable edge](docs/operations.md#network-and-availability) in front of the shield. DNS alone does not provide request-level failover.
 
 ### Binary downloads
 
-Choose your operating system and processor from [GitHub Releases](https://github.com/saenel/ArtexFight/releases). Download the binary and `SHA256SUMS`. No Go, Python or Node installation is required to run it.
+Choose your operating system and processor from [GitHub Releases](https://github.com/habehabekalkanlari/Kocngar/releases). Download the binary and `SHA256SUMS`. No Go, Python or Node installation is required to run it.
 
 | System | Intel / AMD 64-bit | ARM 64-bit |
 |---|---|---|
-| Linux | `artexfight-linux-amd64` | `artexfight-linux-arm64` |
-| macOS | `artexfight-darwin-amd64` | `artexfight-darwin-arm64` (Apple Silicon) |
-| Windows | `artexfight-windows-amd64.exe` | `artexfight-windows-arm64.exe` |
+| Linux | `kocngar-linux-amd64` | `kocngar-linux-arm64` |
+| macOS | `kocngar-darwin-amd64` | `kocngar-darwin-arm64` (Apple Silicon) |
+| Windows | `kocngar-windows-amd64.exe` | `kocngar-windows-arm64.exe` |
 
 Compare the file's SHA-256 hash with the matching line in `SHA256SUMS`. Run from a private writable directory. The server defaults to `http://localhost:3000` and creates `data/` in the current directory.
 
 ```sh
 # Linux example; on macOS use shasum -a 256 and your darwin filename.
-sha256sum artexfight-linux-amd64
-chmod +x artexfight-linux-amd64
-./artexfight-linux-amd64
+sha256sum kocngar-linux-amd64
+chmod +x kocngar-linux-amd64
+./kocngar-linux-amd64
 ```
 
 ```powershell
 # Windows PowerShell
-Get-FileHash .\artexfight-windows-amd64.exe -Algorithm SHA256
-.\artexfight-windows-amd64.exe
+Get-FileHash .\kocngar-windows-amd64.exe -Algorithm SHA256
+.\kocngar-windows-amd64.exe
 ```
 
 ### Build from source and run the isolated demo
@@ -138,12 +142,12 @@ Go 1.24+; use a currently patched toolchain. The optional demo needs Python 3.10
 Go 1.24+; use a currently patched toolchain. The optional demo needs Python 3.10+ and starts its own temporary origin, proxy and dashboard on loopback.
 
 ```sh
-go build -o artexfight ./cmd/artexfight
-python tests/demo.py ./artexfight
-./artexfight -config config.example.yaml
+go build -o kocngar ./cmd/artexfight
+python tests/demo.py ./kocngar
+./kocngar -config config.example.yaml
 ```
 
-On Windows use `go build ./cmd/artexfight` and `python tests/demo.py artexfight.exe`. Without a config file the binary proxies to `http://localhost:3000`. Run from a private writable directory. To verify the build, run `go test ./...` and `go vet ./...`.
+On Windows use `go build ./cmd/artexfight` and `python tests/demo.py kocngar.exe`. Without a config file the binary proxies to `http://localhost:3000`. Run from a private writable directory. To verify the build, run `go test ./...` and `go vet ./...`.
 
 ## Configuration
 
@@ -173,7 +177,7 @@ Once diverted, a session's POST, PUT, PATCH and DELETE requests receive syntheti
 
 Choose an optional `decoy.profile`: `wordpress`, `ecommerce`, `saas`, `rest`, `graphql`, `enterprise`, `cloud` or `custom`. For a [structural twin](docs/twin.md), set `decoy.openapi_file` to an authorized local OpenAPI JSON file. A matched read gets synthetic records shaped by its route category. Real examples, field values and internal route names never become decoy content.
 
-**[Endless Games](docs/endless-games.md)** · *Other honeypots wait. ArtexFight plays back, and the agent never wants to leave.*
+**[Endless Games](docs/endless-games.md)** · *Other honeypots wait. Koçngar plays back, and the agent never wants to leave.*
 
 Set `decoy.endless_games.enabled: true` in an active decoy deployment to offer seven rotating quest families to already-diverted sessions. A local HTTP solver completed 21 levels without reaching the origin. The dashboard shows solves, retries, canary touches and elapsed time. Play is bounded by level, time, response and byte limits.
 
@@ -185,7 +189,7 @@ The [origin policy](docs/origin-policy.md) adds optional API quotas, early chall
 
 **Everything works without a model.** When enabled, a background worker can add a synthetic release note, prepare one predicted theme and suggest a check to the owner. For example, a backup page might show “The draft lists two backups. The release lists three backups.” Scores, diversion, credentials, links and measured outcomes stay deterministic. A cache miss serves the template immediately.
 
-1. Set `ARTEXFIGHT_LLM_API_KEY` in the service environment or secret manager. Never put a key in YAML. Compose forwards this variable.
+1. Set `KOCNGAR_LLM_API_KEY` in the service environment or secret manager. Never put a key in YAML. Compose forwards this variable.
 2. Add or edit this **top-level** section in `config.yaml`. Choose a model you can access. Only `mode: decoy` can generate requests to the model.
 
 ```yaml
@@ -205,10 +209,10 @@ The $5/day and $1/campaign defaults cap local accounting at the configured token
 
 ## What happens to a request?
 
-![How ArtexFight sits in front of your site: clean traffic passes to the real site, attack agents are diverted into a decoy world. Fail open if ArtexFight stops.](docs/architecture.jpg)
+![How Koçngar sits in front of your site: clean traffic passes to the real site, attack agents are diverted into a decoy world. Fail open if Koçngar stops.](docs/architecture.jpg)
 
 ```text
-Visitor → HTTPS edge → ArtexFight → score → existing application
+Visitor → HTTPS edge → Koçngar → score → existing application
                │                      ├──→ retry challenge
                │                      └──→ isolated synthetic world
                └──→ private origin if the shield is unavailable
@@ -277,7 +281,7 @@ For standalone installations, stop the service, replace the verified binary and 
 
 ## Compared with ArtexPot
 
-| | [ArtexPot](https://github.com/NebuSec/ArtexPot) | ArtexFight |
+| | [ArtexPot](https://github.com/NebuSec/ArtexPot) | Koçngar |
 |---|---|---|
 | Deployment | Research honeypots | Proxy in front of your site |
 | Mechanism | Demonstrates execution in a visiting agent | Server-side decoy responses |
@@ -290,7 +294,7 @@ Independent implementation. The packs combine self-reported client strings with 
 
 ## Docs
 
-See [ArtexFight-SPEC.md](ArtexFight-SPEC.md) for the project goals, acceptance criteria and remaining work.
+See [KOCNGAR-SPEC.md](KOCNGAR-SPEC.md) for the project goals, acceptance criteria and remaining work.
 
 | Guide | Topics |
 |---|---|
@@ -304,7 +308,7 @@ See [ArtexFight-SPEC.md](ArtexFight-SPEC.md) for the project goals, acceptance c
 | [Release verification](docs/verification.md) | Cosign signatures, checksums and immutable image digests |
 | [Synthetic world](docs/decoys.md) | Generated content, markers, timing limits and replay |
 | [Middleware](docs/operations.md#middleware) | Optional [Express](examples/express.cjs), [FastAPI](examples/fastapi_app.py) and [Flask](examples/flask_app.py) integrations |
-| [Signature update feed](https://api.github.com/repos/saenel/ArtexFight/commits?path=signatures) | Review pack changes before updating offline |
+| [Signature update feed](https://api.github.com/repos/habehabekalkanlari/Kocngar/commits?path=signatures) | Review pack changes before updating offline |
 | [Contributing](CONTRIBUTING.md) | Synthetic fixtures, tests and pack submissions |
 | [Security](SECURITY.md) | Private vulnerability reporting |
 | [Authorized use](docs/legal.md) | Deployment boundaries and operator responsibilities |
@@ -323,4 +327,4 @@ See [ArtexFight-SPEC.md](ArtexFight-SPEC.md) for the project goals, acceptance c
 
 Released under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions of the software. [Third-party licenses](licenses/) apply to bundled dependencies.
 
-Open an [issue](https://github.com/saenel/ArtexFight/issues) with a synthetic reproduction for usability problems or false positives. Report security issues [privately](https://github.com/saenel/ArtexFight/security/advisories/new).
+Open an [issue](https://github.com/habehabekalkanlari/Kocngar/issues) with a synthetic reproduction for usability problems or false positives. Report security issues [privately](https://github.com/habehabekalkanlari/Kocngar/security/advisories/new).

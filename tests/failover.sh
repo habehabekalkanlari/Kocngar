@@ -11,7 +11,7 @@ trap cleanup EXIT
 docker run -d --name "$base-origin" -p 127.0.0.1::8081 \
   -v "$PWD/tests/failover_origin.py:/origin.py:ro" python:3.12-alpine python /origin.py
 docker run -d --name "$base-shield" --network "container:$base-origin" \
-  -e AF_MODE=decoy -e UPSTREAM=http://127.0.0.1:3000 artexfight:test
+  -e AF_MODE=decoy -e UPSTREAM=http://127.0.0.1:3000 kocngar:test
 docker exec "$base-origin" sh -ec '
   for i in 1 2 3 4 5; do
     if wget -qO- http://127.0.0.1:8080/ | grep -q origin-ready; then exit 0; fi

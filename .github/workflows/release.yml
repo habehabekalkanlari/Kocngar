@@ -35,20 +35,20 @@ jobs:
           AF_LOAD_TEST: '1'
       - run: go test -run TestLatency -count=1 ./tests
       - run: go run ./cmd/benchmark
-      - run: go build -o artexfight ./cmd/artexfight
-      - run: python3 tests/demo.py ./artexfight
-      - run: python3 tests/defaults.py ./artexfight
-      - run: python3 tests/recovery.py ./artexfight
-      - run: python3 tests/endless_recovery.py ./artexfight
-      - run: python3 tests/brain_demo.py ./artexfight
+      - run: go build -o kocngar ./cmd/artexfight
+      - run: python3 tests/demo.py ./kocngar
+      - run: python3 tests/defaults.py ./kocngar
+      - run: python3 tests/recovery.py ./kocngar
+      - run: python3 tests/endless_recovery.py ./kocngar
+      - run: python3 tests/brain_demo.py ./kocngar
       - run: docker compose config -q
       - name: Verify image starts and forwards to a private origin
         run: |
-          docker build -t artexfight:test .
+          docker build -t kocngar:test .
           docker network create smoke
           docker run -d --network smoke --name origin nginx:alpine
           docker run -d --network smoke --name shield -e UPSTREAM=http://origin:80 \
-            -p 127.0.0.1:8080:8080 artexfight:test
+            -p 127.0.0.1:8080:8080 kocngar:test
           trap 'docker logs shield; docker logs origin' ERR
           curl --retry 8 --retry-all-errors --retry-delay 1 --max-time 4 -fsS http://127.0.0.1:8080/ | grep 'Welcome to nginx'
       - name: Verify independent Nginx fallback after shield outage
@@ -82,8 +82,8 @@ jobs:
           docker build --build-arg VERSION="$GITHUB_REF_NAME" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             -t "$image:$GITHUB_REF_NAME" .
-          docker save "$image:$GITHUB_REF_NAME" | gzip > dist/artexfight-image-linux-amd64.tar.gz
-          (cd dist && sha256sum artexfight-image-linux-amd64.tar.gz >> SHA256SUMS)
+          docker save "$image:$GITHUB_REF_NAME" | gzip > dist/kocngar-image-linux-amd64.tar.gz
+          (cd dist && sha256sum kocngar-image-linux-amd64.tar.gz >> SHA256SUMS)
           cosign sign-blob --yes --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
           # Use the registry's push receipt rather than resolving a mutable tag.
           docker push "$image:$GITHUB_REF_NAME" | tee "$RUNNER_TEMP/push.log"
@@ -106,5 +106,5 @@ jobs:
           fi
           printf '\nContainer: `%s` (Linux amd64). Signed image: `%s`.\n\n' "$image:$GITHUB_REF_NAME" "$image@$digest" >> "$notes"
           echo "[Verify downloads and image]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/verification.md) · [Defense validation]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)" >> "$notes"
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "ArtexFight $GITHUB_REF_NAME" \
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Koçngar $GITHUB_REF_NAME" \
             --notes-file "$notes" "${flags[@]}"

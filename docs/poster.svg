@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="460" viewBox="0 0 1440 460" role="img" aria-labelledby="title desc">
-  <title id="title">ArtexFight — They came to hunt. They got trapped.</title>
+  <title id="title">Koçngar — They came to hunt. They got trapped.</title>
   <desc id="desc">Red paths bend around a faceted shield against a black grid.</desc>
   <defs>
     <radialGradient id="halo">
@@ -46,7 +46,7 @@
   <g font-family="Arial,Helvetica,sans-serif">
     <path d="M88 106H135" stroke="#ff3549" stroke-width="5"/>
     <text x="155" y="113" fill="#ff5260" font-size="19" font-weight="bold" letter-spacing="4">DEFENSIVE REVERSE PROXY</text>
-    <text x="80" y="260" fill="#faf8f8" font-size="136" letter-spacing="-7" font-weight="bold">Artex<tspan fill="#ff3447">Fight</tspan></text>
+    <text x="80" y="260" fill="#faf8f8" font-size="136" letter-spacing="-7" font-weight="bold">Koç<tspan fill="#ff3447">ngar</tspan></text>
     <text x="89" y="340" font-size="39" fill="#eee9eb" letter-spacing="-.8">They came to hunt. They got trapped.</text>
   </g>
 </svg>
