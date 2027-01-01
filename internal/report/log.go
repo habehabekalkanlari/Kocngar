@@ -30,6 +30,7 @@ type Event struct {
 	BodyHash         string `json:",omitempty"`
 	Status           int
 	WaitMS           int64
+	Phase            string
 }
 type Alerts struct{ Webhook, Email, Telegram string }
 type notification struct {
@@ -169,6 +170,11 @@ func (l *Log) write() {
 		}
 		if time.Since(e.At) > 7*24*time.Hour {
 			continue
+		}
+		if e.Phase == "" {
+			e.Phase = Phase(e.Route, e.Signals)
+		} else {
+			e.Phase = normalizePhase(e.Phase)
 		}
 		day := e.At.UTC().Format(time.DateOnly)
 		if date != day || file == nil {
@@ -337,6 +343,7 @@ func mail(to string, data []byte) error {
 }
 
 type Totals struct {
+	Phase                                                string
 	Games                                                *GameStats `json:",omitempty"`
 	Evidence                                             []string   `json:",omitempty"`
 	Cluster                                              string     `json:",omitempty"`
@@ -395,6 +402,7 @@ func (l *Log) Read(id string) (Summary, []Event) {
 			if json.Unmarshal(line, &e) != nil || e.At.Before(cutoff) || e.At.After(now) || id != "" && e.ID != id {
 				return
 			}
+			e.Phase = normalizePhase(e.Phase)
 			if id != "" {
 				events = append(events, e.Event)
 			}
@@ -412,6 +420,9 @@ func (l *Log) Read(id string) (Summary, []Event) {
 			}
 			when := times[e.ID]
 			t.AlertsConfigured = t.AlertsConfigured || e.AlertsConfigured
+			if phaseRank(e.Phase) > phaseRank(t.Phase) {
+				t.Phase = e.Phase
+			}
 			t.Requests++
 			if e.Game != nil {
 				if t.Games == nil {
@@ -595,6 +606,7 @@ func Describe(w io.Writer, s Summary, events []Event) {
 			AfterDetection: t.AfterDetection, WaitMS: t.WaitMS,
 			ShadowWrites: t.ShadowWrites, ShadowCategories: t.ShadowCategories, Games: t.Games,
 		})
+		fmt.Fprintf(w, "Faz: %s\n", normalizePhase(t.Phase))
 		if ms := t.FirstSignalToAlertAckMS; ms != nil {
 			fmt.Fprintf(w, "İlk sinyalden uyarı aktarımı onayına: %s. Bu, insan tarafından alındığını doğrulamaz.\n", time.Duration(*ms)*time.Millisecond)
 		} else if t.AlertsConfigured {

@@ -102,6 +102,7 @@ h3{margin:0;font-size:16px}
 .campaign{padding:16px 18px;border:1px solid #27404e;border-radius:12px;background:#10212c}
 .campaign p{margin:6px 0}
 .campaign .meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}
+.campaign .phase{display:inline-flex;align-items:center;border:1px solid #27404e;border-radius:999px;padding:1px 9px;background:#09141c;color:#51e7b1;font-size:12px}
 .campaign .risk{color:#95b7c8;font-size:13px}
 .campaign .links{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:14px}
 details{margin-top:10px}
@@ -220,12 +221,17 @@ function timelineDetails(id){
  })
  return d
 }
+function phaseText(p){
+ if(p==='Keşif'||p==='Sömürü'||p==='İçeride')return p
+ return 'Keşif'
+}
 function campaignCard(id,t){
  const a=document.createElement('article');a.className='campaign'
  const meta=document.createElement('div');meta.className='meta'
  const title=document.createElement('h3');title.textContent=id
+ const phase=document.createElement('span');phase.className='phase';phase.textContent=phaseText(t.Phase)
  const risk=document.createElement('span');risk.className='risk';risk.textContent='en yüksek risk '+t.Score
- meta.append(title,risk);a.append(meta)
+ meta.append(title,phase,risk);a.append(meta)
  const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;a.append(el);return el}
  line('p',diversion(t))
  line('p',details(t))
