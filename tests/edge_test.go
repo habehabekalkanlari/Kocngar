@@ -66,12 +66,12 @@ func TestEdgeTrustedHTTPSCookie(t *testing.T) {
 	w := httptest.NewRecorder()
 	s.ServeHTTP(w, r)
 	for _, c := range w.Result().Cookies() {
-		if c.Name == "af_session" {
+		if c.Name == "koc_session" {
 			if !c.Secure {
-				t.Error("af_session missing Secure flag")
+				t.Error("koc_session missing Secure flag")
 			}
 			return
 		}
 	}
-	t.Fatal("missing af_session cookie")
+	t.Fatal("missing koc_session cookie")
 }

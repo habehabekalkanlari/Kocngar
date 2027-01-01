@@ -225,7 +225,7 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 			return
 		}
 		expires := strconv.FormatInt(time.Now().Unix()+900, 10)
-		http.SetCookie(w, &http.Cookie{Name: "af_owner", Value: expires + "." + engine.Hash(key, "owner:"+expires), Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode, MaxAge: 900})
+		http.SetCookie(w, &http.Cookie{Name: "koc_owner", Value: expires + "." + engine.Hash(key, "owner:"+expires), Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode, MaxAge: 900})
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, "/", 303)
@@ -233,7 +233,7 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 	}
 	ip := engine.IP(r)
 	bypass := engine.Matches(ip, s.Allow) || s.Access != nil && s.Access.Allowed(ip)
-	if c, err := r.Cookie("af_owner"); err == nil && (s.Owner != "" || s.Access != nil) {
+	if c, err := r.Cookie("koc_owner"); err == nil && (s.Owner != "" || s.Access != nil) {
 		exp, mac, _ := strings.Cut(c.Value, ".")
 		until, _ := strconv.ParseInt(exp, 10, 64)
 		bypass = bypass || until > time.Now().Unix() && hmac.Equal([]byte(mac), []byte(engine.Hash(key, "owner:"+exp)))
@@ -243,7 +243,7 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 	for _, line := range r.Header.Values("Cookie") {
 		for _, pair := range strings.Split(line, ";") {
 			pair = strings.TrimSpace(pair)
-			if !strings.HasPrefix(pair, "af_owner=") && !strings.HasPrefix(pair, "af_session=") {
+			if !strings.HasPrefix(pair, "koc_owner=") && !strings.HasPrefix(pair, "koc_session=") {
 				kept = append(kept, pair)
 			} else {
 				strip = true
@@ -296,7 +296,7 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 	}()
 	if d.Score > 0 && s.Engine.Mode != "observe" {
 		w.Header().Set("Cache-Control", "private, no-store")
-		http.SetCookie(w, &http.Cookie{Name: "af_session", Value: d.ID + "." + engine.Hash(key, "session:"+d.ID), Path: "/", MaxAge: 900, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"})
+		http.SetCookie(w, &http.Cookie{Name: "koc_session", Value: d.ID + "." + engine.Hash(key, "session:"+d.ID), Path: "/", MaxAge: 900, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"})
 	}
 	if d.State == "observe" {
 		pass.ServeHTTP(rw, r)

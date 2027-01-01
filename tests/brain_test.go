@@ -59,7 +59,7 @@ func TestBrainBoundary(t *testing.T) {
 		if r.Header.Get("Authorization") != "Bearer "+key {
 			t.Error("provider authentication missing")
 		}
-		for _, secret := range []string{key, attack, upstream, "private-origin", "192.0.2.", "af_session", "/.env", "ARTEX"} {
+		for _, secret := range []string{key, attack, upstream, "private-origin", "192.0.2.", "koc_session", "/.env", "ARTEX"} {
 			if strings.Contains(string(data), secret) {
 				t.Error("unapproved data reached model")
 			}

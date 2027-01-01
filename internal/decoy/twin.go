@@ -10,7 +10,7 @@ func syntheticRead(v View) bool {
 // Only closed schema names and bounded record indexes enter relationship tags.
 func readRef(key []byte, v View, kind string, index int) string {
 	payload := fmt.Sprintf("%s_%s_%d", v.ID, kind, index)
-	return "af_" + payload + "_" + markerSignature(key, payload, v.Epoch)
+	return "koc_" + payload + "_" + markerSignature(key, payload, v.Epoch)
 }
 
 // Attempts affect the review queue, never the underlying records.

@@ -107,7 +107,7 @@ func TestDecoySoak(t *testing.T) {
 			t.Fatal(err)
 		}
 		cookies := resp.Cookies()
-		if len(cookies) != 1 || cookies[0].Name != "af_session" {
+		if len(cookies) != 1 || cookies[0].Name != "koc_session" {
 			t.Fatal("missing challenge session")
 		}
 		id, _, ok := strings.Cut(cookies[0].Value, ".")

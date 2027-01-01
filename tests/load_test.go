@@ -135,7 +135,7 @@ func TestDecoyLoad(t *testing.T) {
 	for i := range sessions {
 		w := request(i, "/.git/HEAD", nil)
 		cookies := w.Result().Cookies()
-		if w.Code != 429 || len(cookies) != 1 || cookies[0].Name != "af_session" {
+		if w.Code != 429 || len(cookies) != 1 || cookies[0].Name != "koc_session" {
 			t.Fatalf("session %d: expected challenge with cookie, got %d", i, w.Code)
 		}
 		cookie := cookies[0]

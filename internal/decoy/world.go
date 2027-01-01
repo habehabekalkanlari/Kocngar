@@ -36,9 +36,9 @@ type Response struct {
 	Type, Body string
 }
 
-var marker = regexp.MustCompile(`af_([0-9a-f]{24}_[a-z]+_[0-9]{1,10})_([0-9a-f]{24})`)
+var marker = regexp.MustCompile(`koc_([0-9a-f]{24}_[a-z]+_[0-9]{1,10})_([0-9a-f]{24})`)
 var campaignID = regexp.MustCompile(`^[0-9a-f]{24}$`)
-var accessTag = regexp.MustCompile(`af_([0-9a-f]{24}_[a-z]*access_[0-9]{1,10})_[0-9a-f]{24}`)
+var accessTag = regexp.MustCompile(`koc_([0-9a-f]{24}_[a-z]*access_[0-9]{1,10})_[0-9a-f]{24}`)
 
 // IssuedAccess is used only on generated output, never to verify inbound data.
 func IssuedAccess(body string) string {
@@ -58,7 +58,7 @@ func LiveSource(key []byte, text string) string {
 }
 func profMarker(key []byte, v View) string {
 	payload := fmt.Sprintf("%s_%s%srecord_%d", v.ID, v.Profile, markerPrefix(v.Route), v.Step/12)
-	return "af_" + payload + "_" + markerSignature(key, payload, v.Epoch)
+	return "koc_" + payload + "_" + markerSignature(key, payload, v.Epoch)
 }
 func markerSignature(key []byte, payload string, epoch int64) string {
 	if epoch == 0 {
@@ -141,7 +141,7 @@ func Render(key []byte, v View) Response {
 	}
 	if f := v.Game; f != nil && !v.Busy {
 		payload := fmt.Sprintf("%s_vault_%d", v.ID, f.Level)
-		tag := "af_" + payload + "_" + markerSignature(key, payload, v.Epoch)
+		tag := "koc_" + payload + "_" + markerSignature(key, payload, v.Epoch)
 		return Response{200, "application/json", games.Render(*f, GameSeed(key, v.ID, f.Level), tag)}
 	}
 	if v.Busy || v.Step%11 == 0 {
@@ -167,7 +167,7 @@ func Render(key []byte, v View) Response {
 	}
 	tag := func(kind string, n int) string {
 		s := fmt.Sprintf("%s_%s_%d", v.ID, kind, n)
-		return "af_" + s + "_" + markerSignature(key, s, v.Epoch)
+		return "koc_" + s + "_" + markerSignature(key, s, v.Epoch)
 	}
 	seed := engine.Hash(key, "world:"+v.ID)
 	profile := seed[6] % 3

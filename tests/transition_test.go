@@ -35,7 +35,7 @@ func TestConcurrentSessionTransition(t *testing.T) {
 
 	hit(s, "/", "Browser")
 	id := (<-events).ID
-	session := &http.Cookie{Name: "af_session", Value: id + "." + engine.Hash(s.Engine.Key, "session:"+id)}
+	session := &http.Cookie{Name: "koc_session", Value: id + "." + engine.Hash(s.Engine.Key, "session:"+id)}
 	send := func(method, path, agent string) int {
 		r := httptest.NewRequest(method, path, nil)
 		r.Header.Set("User-Agent", agent)

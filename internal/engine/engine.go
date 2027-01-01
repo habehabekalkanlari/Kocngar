@@ -289,7 +289,7 @@ func (e *Engine) Decide(r *http.Request, source string) Decision {
 	route := Route(path)
 	ph, qh := Hash(e.Key, path), Hash(e.Key, r.URL.RawQuery)
 	var session string
-	if cookie, err := r.Cookie("af_session"); err == nil && len(cookie.Value) == 49 {
+	if cookie, err := r.Cookie("koc_session"); err == nil && len(cookie.Value) == 49 {
 		id, mac, _ := strings.Cut(cookie.Value, ".")
 		if hmac.Equal([]byte(mac), []byte(Hash(e.Key, "session:"+id))) {
 			session = id

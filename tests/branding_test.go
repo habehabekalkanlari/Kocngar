@@ -34,8 +34,10 @@ func TestRebrandFiles(t *testing.T) {
 	if !strings.Contains(head, "Koçngar, saenel/ArtexFight projesinin fork'udur (MIT).") {
 		t.Fatal("fork notice must be at the top of README")
 	}
-	if strings.Contains(readme, "](docs/logo.png)") || strings.Contains(readme, "<img") {
-		t.Fatal("missing logo must not render a broken image")
+	if _, err := os.Stat("../docs/logo.png"); os.IsNotExist(err) {
+		if strings.Contains(readme, "](docs/logo.png)") || strings.Contains(readme, "<img") {
+			t.Fatal("missing logo must not render a broken image")
+		}
 	}
 
 	if _, err := os.Stat("../ArtexFight-SPEC.md"); !os.IsNotExist(err) {

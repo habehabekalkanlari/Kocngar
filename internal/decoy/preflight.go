@@ -16,7 +16,7 @@ import (
 var errIsolation = errors.New("decoy isolation self-test failed")
 
 // Only inert markup and root-relative navigation belong in the operations page.
-var inertTag = regexp.MustCompile(`<!doctype html>|</?(?:title|h1|p|nav)>|</a>|<a href="/[a-zA-Z0-9_?=./-]+">|<meta name="access" content="af_[a-z0-9_]+">`)
+var inertTag = regexp.MustCompile(`<!doctype html>|</?(?:title|h1|p|nav)>|</a>|<a href="/[a-zA-Z0-9_?=./-]+">|<meta name="access" content="koc_[a-z0-9_]+">`)
 var activeURL = regexp.MustCompile(`(?i)//|\\\\|(?:https?|ftp|wss?|javascript|vbscript|data):`)
 
 // CheckIsolation exercises Render locally. Configuration values are comparison

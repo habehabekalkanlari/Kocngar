@@ -33,7 +33,7 @@ def request(port, path, client, cookie=None, body=None):
                                       source_address=(f"127.0.0.{client}", 0))
     headers = {"User-Agent": f"Browser {client}", "Accept-Language": "en" if client == 1 else "fr"}
     if cookie:
-        headers["Cookie"] = "af_session=" + cookie
+        headers["Cookie"] = "koc_session=" + cookie
     try:
         conn.request("GET" if body is None else "POST", path, body, headers)
         response = conn.getresponse()
@@ -92,11 +92,11 @@ def run(binary, root, origin):
             wait_for(proc, ready, 10)
             for path in ("/robots.txt", "/sitemap.xml", "/api/openapi.json", "/.git/HEAD"):
                 status, body, cookies = request(port, path, 1)
-                if status == 200 and body != b"origin:" and "af_session" in cookies:
+                if status == 200 and body != b"origin:" and "koc_session" in cookies:
                     break
             else:
                 raise AssertionError("no diversion with campaign cookie")
-            cookie = cookies["af_session"].value
+            cookie = cookies["koc_session"].value
             campaign, signature = cookie.split(".")
             key = (root / "data/key").read_bytes()
             mac = hmac.digest(key, ("session:" + campaign).encode(), "sha256")
@@ -113,7 +113,7 @@ def run(binary, root, origin):
             status, body, cookies = request(port, "/checkout", 2, cookie, payload)
             assert origin.hits == 0, "quarantined write reached origin"
             assert status == 202 and json.loads(body)["operation_id"], (status, body)
-            assert cookies["af_session"].value == cookie
+            assert cookies["koc_session"].value == cookie
             status, body, _ = request(port, "/checkout", 3, body=payload)
             assert (status, body, origin.hits) == (200, b"origin:" + payload, 1)
         finally:

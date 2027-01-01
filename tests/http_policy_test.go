@@ -19,7 +19,7 @@ func TestHTTPPolicyOwnerBypass(t *testing.T) {
 	login.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 	s.ServeHTTP(w, login)
-	if w.Code != http.StatusSeeOther || len(w.Result().Cookies()) != 1 {
+	if w.Code != http.StatusSeeOther || len(w.Result().Cookies()) != 1 || w.Result().Cookies()[0].Name != "koc_owner" {
 		t.Fatal("owner login failed")
 	}
 	r := httptest.NewRequest("GET", "/account", nil)

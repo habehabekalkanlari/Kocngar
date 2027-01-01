@@ -98,7 +98,7 @@ func TestQuarantineCampaign(t *testing.T) {
 	}
 	var session *http.Cookie
 	for _, c := range w.Result().Cookies() {
-		if c.Name == "af_session" {
+		if c.Name == "koc_session" {
 			session = c
 		}
 	}

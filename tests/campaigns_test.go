@@ -94,7 +94,7 @@ func replayHistory(t *testing.T, rules intel.Rules, script string, normal bool) 
 			t.Fatalf("normal %s: %+v", p, d)
 		}
 		if d.Score > 0 {
-			session = &http.Cookie{Name: "af_session", Value: d.ID + "." + engine.Hash(e.Key, "session:"+d.ID)}
+			session = &http.Cookie{Name: "koc_session", Value: d.ID + "." + engine.Hash(e.Key, "session:"+d.ID)}
 		}
 		e.Feedback(d.ID, status)
 		events = append(events, d.Signals...)

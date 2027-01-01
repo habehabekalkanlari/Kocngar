@@ -28,7 +28,7 @@ func TestSnapshotCleanAndFlagged(t *testing.T) {
 	}
 	roaming := httptest.NewRequest("POST", "/admin", nil)
 	roaming.RemoteAddr = "192.0.2.10:1234"
-	roaming.AddCookie(&http.Cookie{Name: "af_session", Value: b.ID + "." + Hash(e.Key, "session:"+b.ID)})
+	roaming.AddCookie(&http.Cookie{Name: "koc_session", Value: b.ID + "." + Hash(e.Key, "session:"+b.ID)})
 	e.Decide(roaming, "")
 	if err := e.Save(dir); err != nil {
 		t.Fatal(err)

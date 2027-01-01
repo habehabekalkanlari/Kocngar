@@ -60,7 +60,7 @@ def run(binary, root, origin):
         conn = http.client.HTTPConnection(HOST, port, timeout=5)
         headers = {"User-Agent": "ARTEX", "Accept-Language": "en"}
         if cookie:
-            headers["Cookie"] = "af_session=" + cookie
+            headers["Cookie"] = "koc_session=" + cookie
         try:
             conn.request("GET", path, headers=headers)
             response = conn.getresponse()
@@ -77,7 +77,7 @@ def run(binary, root, origin):
         assert status == 200, (status, body)
         game = json.loads(body)
         assert game["level"] == 1 and game["kind"] == "key_hunt", game
-        cookie = cookies["af_session"].value
+        cookie = cookies["koc_session"].value
         assert cookie and game["clue_url"]
         status, body, _ = get(game["clue_url"], cookie)
         assert status == 200, (status, body)

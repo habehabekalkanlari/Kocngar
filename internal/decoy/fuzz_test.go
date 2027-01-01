@@ -56,7 +56,7 @@ func FuzzRender(f *testing.F) {
 func FuzzSource(f *testing.F) {
 	key := []byte("synthetic-marker-key")
 	payload := "0123456789abcdef01234567_access_42"
-	tag := "af_" + payload + "_" + engine.Hash(key, "tag:"+payload)
+	tag := "koc_" + payload + "_" + engine.Hash(key, "tag:"+payload)
 	f.Add("", "")
 	f.Add("?", "/")
 	f.Add("é", "\u0301")
@@ -68,7 +68,7 @@ func FuzzSource(f *testing.F) {
 		}
 		text := left + right
 		if p := Source(key, text); p != "" {
-			signed := "af_" + p + "_" + engine.Hash(key, "tag:"+p)
+			signed := "koc_" + p + "_" + engine.Hash(key, "tag:"+p)
 			if !strings.Contains(text, signed) {
 				t.Fatal("accepted unsigned payload")
 			}
