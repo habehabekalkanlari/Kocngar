@@ -76,24 +76,100 @@ func New(l *report.Log, key []byte, settings any, related ...func(string) any) h
 }
 
 const ui = `<!doctype html><html lang="tr"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Koçngar / İzleme</title>
-<style>body{background:#09141c;color:#def2ed;font:16px system-ui;margin:6vw}a,b{color:#51e7b1}article{padding:20px;border:1px solid #27404e;border-radius:12px;margin:12px 0;background:#10212c}h1{font-size:40px}small{color:#95b7c8}pre{white-space:pre-wrap}</style>
-<b>Koçngar</b> &nbsp; <small>YEREL · SON 7 GÜN</small><h1 id=total>Yükleniyor…</h1><p id=overview></p><a href=/report>Haftalık rapor</a> · <a href=/settings>Ayarlar</a> · <a href=/manage>Geçici istisnalar</a><pre id=signals></pre>
-<pre id="games" hidden></pre><p id="runtime"></p><p><span id="brain"></span> <button hidden id="disable">LLM'i devre dışı bırak</button></p>
-<small>Sayaçlar listelenen kampanyaları kapsar; ilk saptırmadan önceki istekler de dahildir. Gerçek site, yönlendirme kararlarını sayar. Bekleme, istekler boyunca toplanır. Uyarı onayları aktarımlardan gelir ve insan tarafından alındığını doğrulamaz.</small><main></main>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{background:#09141c;color:#def2ed;font:16px system-ui,sans-serif;margin:0;padding:24px;line-height:1.45}
+.wrap{max-width:1120px;margin:0 auto}
+a,b{color:#51e7b1}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+header small{color:#95b7c8}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+h2{font-size:18px;margin:0 0 12px}
+h3{margin:0;font-size:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.card{padding:16px 18px;border:1px solid #27404e;border-radius:12px;background:#10212c}
+.kpi .label{display:block;color:#95b7c8;font-size:13px}
+.kpi .value{display:block;font-size:30px;font-weight:700;color:#def2ed;line-height:1.2;margin-top:4px}
+.kpi .sub{display:block;color:#95b7c8;font-size:13px;margin-top:2px}
+.section{margin-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid #27404e;border-radius:999px;padding:4px 10px;background:#09141c;font-size:13px}
+.chip b{color:#51e7b1}
+.muted{color:#95b7c8;font-size:13px}
+.campaigns{display:grid;gap:12px}
+.campaign{padding:16px 18px;border:1px solid #27404e;border-radius:12px;background:#10212c}
+.campaign p{margin:6px 0}
+.campaign .meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}
+.campaign .risk{color:#95b7c8;font-size:13px}
+.campaign .links{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:14px}
+details{margin-top:10px}
+details summary{cursor:pointer;color:#51e7b1}
+.timeline-body,.game-body{margin-top:8px;font-size:13px;color:#95b7c8;max-height:260px;overflow:auto}
+.timeline-body div{padding:2px 0;border-bottom:1px solid #27404e}
+details pre{white-space:pre-wrap;margin:8px 0 0;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#95b7c8}
+footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;color:#95b7c8;font-size:12px}
+footer button{font:inherit;background:#10212c;color:#def2ed;border:1px solid #27404e;border-radius:6px;padding:2px 6px;cursor:pointer}
+[hidden]{display:none}
+@media (max-width:600px){body{padding:14px}.kpi .value{font-size:26px}}
+</style>
+<div class=wrap>
+<header>
+  <div><b>Koçngar</b> &nbsp; <small>YEREL · SON 7 GÜN</small></div>
+  <nav><a href=/report>Haftalık rapor</a> · <a href=/settings>Ayarlar</a> · <a href=/manage>Geçici istisnalar</a></nav>
+</header>
+<section class=kpis aria-label="Özet göstergeler">
+  <article class="card kpi"><span class=label>Saptırılan %</span><span class=value id=kpi-diverted>—</span><span class=sub id=kpi-diverted-sub>yükleniyor…</span></article>
+  <article class="card kpi"><span class=label>Kampanya</span><span class=value id=kpi-campaigns>—</span><span class=sub>son 7 gün</span></article>
+  <article class="card kpi"><span class=label>Kanarya teması</span><span class=value id=kpi-canaries>—</span><span class=sub>kanarya isabeti</span></article>
+  <article class="card kpi"><span class=label>Gölge yazma</span><span class=value id=kpi-shadow>—</span><span class=sub>sahte form yazmaları</span></article>
+</section>
+<section class="card section" aria-labelledby=signals-title>
+  <h2 id=signals-title>Sinyaller</h2>
+  <div id=signals class=chips><span class="chip muted">yükleniyor…</span></div>
+  <p class=muted id=dropped></p>
+</section>
+<section class=section aria-labelledby=campaigns-title>
+  <h2 id=campaigns-title>Kampanyalar</h2>
+  <div id=campaigns class=campaigns></div>
+</section>
+<section class="card section">
+  <details><summary>Bu sayılar ne demek?</summary>
+  <p class=muted>Sayaçlar listelenen kampanyaları kapsar; ilk saptırmadan önceki istekler de dahildir. Gerçek site, yönlendirme kararlarını sayar. Bekleme, istekler boyunca toplanır. Uyarı onayları aktarımlardan gelir ve insan tarafından alındığını doğrulamaz.</p>
+  </details>
+</section>
+<section class="card section">
+  <details id=games hidden><summary>Sonsuz Oyunlar</summary><pre id=games-body></pre></details>
+</section>
+<footer><span id=runtime></span><span aria-hidden=true> · </span><span id=brain></span><button hidden id=disable>LLM'i devre dışı bırak</button></footer>
+</div>
+<template id=timeline-template><details class=timeline><summary>Zaman çizelgesi</summary><div class=timeline-body></div></details></template>
+<template id=game-template><details class=game-details><summary>Sonsuz Oyunlar</summary><pre class=game-body></pre></details></template>
 <script>
-const total=document.querySelector('#total'),overview=document.querySelector('#overview'),signals=document.querySelector('#signals')
-const brain=document.querySelector('#brain'),disable=document.querySelector('#disable')
+const kpiDiverted=document.querySelector('#kpi-diverted'),kpiDivertedSub=document.querySelector('#kpi-diverted-sub')
+const kpiCampaigns=document.querySelector('#kpi-campaigns'),kpiCanaries=document.querySelector('#kpi-canaries'),kpiShadow=document.querySelector('#kpi-shadow')
+const signals=document.querySelector('#signals'),dropped=document.querySelector('#dropped')
+const runtime=document.querySelector('#runtime'),brain=document.querySelector('#brain'),disable=document.querySelector('#disable')
+const campaigns=document.querySelector('#campaigns'),games=document.querySelector('#games'),gamesBody=document.querySelector('#games-body')
+const timelineTemplate=document.querySelector('#timeline-template'),gameTemplate=document.querySelector('#game-template')
 async function budget(){
  const s=await (await fetch('/llm')).json()
  brain.textContent='İsteğe bağlı LLM: '+s.State+' '+s.Provider+' '+s.Model+' · bugün '+s.Calls+' çağrı · $'+s.SpendUSD.toFixed(4)+' / $'+s.DailyBudgetUSD+' bütçe'
  disable.hidden=!s.Enabled||!s.CanDisable
 }
 disable.onclick=async()=>{const res=await fetch('/llm/disable',{method:'POST'});if(!res.ok)brain.textContent=await res.text();else await budget()}
+function percentText(d,total){
+ if(!total)return '—'
+ const p=100*d/total
+ if(p>0&&p<0.1)return '<0.1%'
+ if(p<100&&p>99.9)return '>99.9%'
+ return Number(p.toFixed(1))+'%'
+}
+function ratio(t){return t.Diverted+'/'+t.Requests}
 function diversion(t){
  if(!t.Requests)return 'Gözlemlenen istek yok'
- const p=100*t.Diverted/t.Requests
- const pct=p>0&&p<0.1?'<0.1%':p<100&&p>99.9?'>99.9%':Number(p.toFixed(1))+'%'
- return t.Requests+' gözlemlenen istekten '+t.Diverted+' saptırıldı ('+pct+')'
+ return t.Requests+' gözlemlenen istekten '+t.Diverted+' saptırıldı ('+percentText(t.Diverted,t.Requests)+')'
 }
 function duration(ms){
  if(ms<1000)return ms+' ms'
@@ -111,36 +187,87 @@ function gameDetails(g){
   '\nGözlenen araçlar: '+labels(t.Tools)+' · Sonuçlar: '+labels(t.Outcomes)+(t.Stops?' · Bütçe durmaları: '+labels(t.Stops):'')
  return ['Sonsuz Oyunlar: '+row(g),...Object.entries(g.ByKind).sort().map(([kind,t])=>kind+': '+row(t))].join('\n\n')
 }
+function renderSignals(s){
+ signals.replaceChildren()
+ const top=Object.entries(s.Signals||{}).sort((a,b)=>b[1]-a[1]).slice(0,5)
+ if(!top.length){const c=document.createElement('span');c.className='chip muted';c.textContent='yok';signals.append(c)}
+ for(const [name,count] of top){
+  const c=document.createElement('span');c.className='chip'
+  const b=document.createElement('b');b.textContent=name
+  c.append(b,' ',String(count))
+  signals.append(c)
+ }
+ dropped.textContent='Başlangıçtan beri düşürülen kayıt veya uyarı: '+s.Dropped
+}
+function timelineDetails(id){
+ const d=timelineTemplate.content.firstElementChild.cloneNode(true)
+ const body=d.querySelector('.timeline-body')
+ d.addEventListener('toggle',async()=>{
+  if(!d.open||d.dataset.loaded)return
+  d.dataset.loaded='1'
+  body.textContent='Yükleniyor…'
+  try{
+   const events=await (await fetch('/timeline?id='+encodeURIComponent(id))).json()
+   body.replaceChildren()
+   if(!events.length){body.textContent='Kayıt yok.';return}
+   for(const e of events){
+    const row=document.createElement('div')
+    const parts=[e.At?new Date(e.At).toLocaleString('tr-TR'):'',e.Method||'',e.Route||'',e.Status?String(e.Status):'',e.State||'',e.Score?'risk '+e.Score:''].filter(Boolean)
+    row.textContent=parts.join(' · ')
+    body.append(row)
+   }
+  }catch{body.textContent='Zaman çizelgesi alınamadı.'}
+ })
+ return d
+}
+function campaignCard(id,t){
+ const a=document.createElement('article');a.className='campaign'
+ const meta=document.createElement('div');meta.className='meta'
+ const title=document.createElement('h3');title.textContent=id
+ const risk=document.createElement('span');risk.className='risk';risk.textContent='en yüksek risk '+t.Score
+ meta.append(title,risk);a.append(meta)
+ const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;a.append(el);return el}
+ line('p',diversion(t))
+ line('p',details(t))
+ if(t.Evidence)line('p','Son risk kanıtları: '+t.Evidence.join(' · '))
+ if(t.Cluster)line('p','Benzer iş akışı grubu: '+t.Cluster+' (kimlik değil)')
+ if(t.FirstSignalToAlertAckMS!=null)line('p','İlk sinyalden uyarı aktarımı onayına: '+duration(t.FirstSignalToAlertAckMS))
+ else if(t.AlertsConfigured)line('p','Uyarı aktarımı onayı kaydedilmedi.')
+ a.append(timelineDetails(id))
+ if(t.Games){
+  const g=gameTemplate.content.firstElementChild.cloneNode(true)
+  g.querySelector('.game-body').textContent=gameDetails(t.Games)
+  a.append(g)
+ }
+ const links=document.createElement('div');links.className='links'
+ const labels={report:'rapor',timeline:'zaman çizelgesi',related:'ilişkili'}
+ for(const p of Object.keys(labels)){
+  const link=document.createElement('a');link.href='/'+p+'?id='+encodeURIComponent(id);link.textContent=labels[p];links.append(link)
+ }
+ a.append(links)
+ return a
+}
 async function refresh(){
 budget().catch(()=>brain.textContent='Bütçe durumu kullanılamıyor')
 const cfg=await (await fetch('/settings')).json()
 const cap=cfg.tarpit
-document.querySelector('#runtime').textContent=cfg.mode+' · '+(cfg.profile||'genel')+' · Gecikmeler '+cap.occupied+'/'+cap.capacity+' · Bırakılan '+cap.shed+' · Taşma istekleri '+cfg.overflow+' · Kenar '+JSON.stringify(cfg.edge)+' · Yerel taban '+JSON.stringify(cfg.baseline)
+runtime.textContent=cfg.mode+' · '+(cfg.profile||'genel')+' · Gecikmeler '+cap.occupied+'/'+cap.capacity+' · Bırakılan '+cap.shed+' · Taşma istekleri '+cfg.overflow+' · Kenar '+JSON.stringify(cfg.edge)+' · Yerel taban '+JSON.stringify(cfg.baseline)
 const res=await fetch('/weekly')
 if(!res.ok)throw Error()
 const s=await res.json()
-total.textContent=diversion(s.Overview)
-const games=document.querySelector('#games')
+kpiDiverted.textContent=percentText(s.Overview.Diverted,s.Overview.Requests)
+kpiDivertedSub.textContent=ratio(s.Overview)
+kpiCampaigns.textContent=Object.keys(s.Campaigns||{}).length
+kpiCanaries.textContent=s.Overview.Canaries
+kpiShadow.textContent=s.Overview.ShadowWrites
+renderSignals(s)
 games.hidden=!s.Overview.Games&&!cfg.endless_games
-games.textContent=s.Overview.Games?gameDetails(s.Overview.Games):'Sonsuz Oyunlar: kayıtlı etkinlik yok.'
-overview.textContent='Kampanyalar: '+Object.keys(s.Campaigns).length+' · '+details(s.Overview)+' ('+Number((s.WaitMS/3600000).toPrecision(4))+' istek-saati)'
-signals.textContent='Başlangıçtan beri düşürülen kayıt veya uyarı: '+s.Dropped+'\nSinyaller: '+(Object.entries(s.Signals).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>k+' '+v).join(' · ')||'yok')
-const m=document.querySelector('main');m.replaceChildren()
-for(const [id,t] of Object.entries(s.Campaigns).sort((a,b)=>Date.parse(b[1].Last)-Date.parse(a[1].Last))){
-const a=document.createElement('article')
-const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;a.append(el)}
-line('b',id+' · en yüksek risk '+t.Score)
-if(t.Evidence)line('p','Son risk kanıtları: '+t.Evidence.join(' · '))
-if(t.Cluster)line('p','Benzer iş akışı grubu: '+t.Cluster+' (kimlik değil)')
-line('h2',diversion(t))
-line('p',details(t))
-if(t.Games)line('pre',gameDetails(t.Games))
-if(t.FirstSignalToAlertAckMS!=null)line('p','İlk sinyalden uyarı aktarımı onayına: '+duration(t.FirstSignalToAlertAckMS))
-else if(t.AlertsConfigured)line('p','Uyarı aktarımı onayı kaydedilmedi.')
-const labels={report:'rapor',timeline:'zaman çizelgesi',related:'ilişkili'}
-for(const p of Object.keys(labels)){const link=document.createElement('a');link.href='/'+p+'?id='+encodeURIComponent(id);link.textContent=labels[p]+' ';a.append(link)}m.append(a)}
-if(!m.children.length)m.textContent='Kayıtlı kampanya yok.'
-}async function update(){
-try{if(!document.hidden)await refresh()}catch{total.textContent='Pano çevrimdışı · veriler eski olabilir'}
+gamesBody.textContent=s.Overview.Games?gameDetails(s.Overview.Games):'Sonsuz Oyunlar: kayıtlı etkinlik yok.'
+campaigns.replaceChildren()
+for(const [id,t] of Object.entries(s.Campaigns||{}).sort((a,b)=>Date.parse(b[1].Last)-Date.parse(a[1].Last)))campaigns.append(campaignCard(id,t))
+if(!campaigns.children.length){const p=document.createElement('p');p.className='card muted';p.textContent='Kayıtlı kampanya yok.';campaigns.append(p)}
+}
+async function update(){
+try{if(!document.hidden)await refresh()}catch{kpiDiverted.textContent='—';kpiDivertedSub.textContent='Pano çevrimdışı · veriler eski olabilir'}
 setTimeout(update,10000)
 }update()</script>`
