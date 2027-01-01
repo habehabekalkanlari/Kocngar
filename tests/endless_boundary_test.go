@@ -79,7 +79,7 @@ func TestEndlessBoundary(t *testing.T) {
 				s.Engine.Mode = name
 			case "owner":
 				s.Owner = "fixture"
-				login := httptest.NewRequest("POST", "/.well-known/af-owner", strings.NewReader("key=fixture"))
+				login := httptest.NewRequest("POST", "/.well-known/koc-owner", strings.NewReader("key=fixture"))
 				login.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 				w := httptest.NewRecorder()
 				s.ServeHTTP(w, login)

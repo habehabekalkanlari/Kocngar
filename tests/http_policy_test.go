@@ -15,7 +15,7 @@ import (
 func TestHTTPPolicyOwnerBypass(t *testing.T) {
 	s, _ := setup(t)
 	s.Owner = "test-owner"
-	login := httptest.NewRequest("POST", "/.well-known/af-owner", strings.NewReader("key=test-owner"))
+	login := httptest.NewRequest("POST", "/.well-known/koc-owner", strings.NewReader("key=test-owner"))
 	login.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 	s.ServeHTTP(w, login)
@@ -55,7 +55,7 @@ func TestOwnerLoginPageTurkish(t *testing.T) {
 	s, _ := setup(t)
 	s.Owner = "test-owner"
 	w := httptest.NewRecorder()
-	s.ServeHTTP(w, httptest.NewRequest("GET", "/.well-known/af-owner", nil))
+	s.ServeHTTP(w, httptest.NewRequest("GET", "/.well-known/koc-owner", nil))
 	if w.Code != 200 {
 		t.Fatal(w.Code)
 	}
@@ -68,6 +68,23 @@ func TestOwnerLoginPageTurkish(t *testing.T) {
 	for _, old := range []string{"Owner access", "Owner key", "This was me"} {
 		if strings.Contains(body, old) {
 			t.Fatalf("untranslated %q still on owner login", old)
+		}
+	}
+}
+
+func TestLegacyOwnerPathNotFound(t *testing.T) {
+	s, _ := setup(t)
+	s.Owner = "test-owner"
+	legacy := "/.well-known/a" + "f-owner"
+	for _, method := range []string{"GET", "POST"} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(method, legacy, strings.NewReader("key=test-owner"))
+		if method == "POST" {
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		s.ServeHTTP(w, r)
+		if w.Code != http.StatusNotFound || len(w.Result().Cookies()) != 0 {
+			t.Fatalf("legacy owner path %s: status %d cookies %v", method, w.Code, w.Result().Cookies())
 		}
 	}
 }

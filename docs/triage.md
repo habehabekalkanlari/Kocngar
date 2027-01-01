@@ -14,4 +14,4 @@
 
 ## Recover from a false positive
 
-For your own browser, use `/.well-known/af-owner` over HTTPS with the configured `AF_OWNER_KEY` and select **This was me** for a 15-minute bypass. For affected visitors, review the triggering sequence and check [proxy settings](operations.md) for shared client addresses. If needed, switch to `mode: observe`, restart, and retest the legitimate workflow. Narrow any allowlist to verified client addresses; never allowlist the shared edge. Restore enforcement and verify the workflow again.
+For your own browser, use `/.well-known/koc-owner` over HTTPS with the configured `AF_OWNER_KEY` and select **This was me** for a 15-minute bypass. For affected visitors, review the triggering sequence and check [proxy settings](operations.md) for shared client addresses. If needed, switch to `mode: observe`, restart, and retest the legitimate workflow. Narrow any allowlist to verified client addresses; never allowlist the shared edge. Restore enforcement and verify the workflow again.

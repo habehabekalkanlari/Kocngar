@@ -8,7 +8,7 @@ Terminate HTTPS at your own edge. The public listener serves HTTP. Avoid caching
 
 The decision path recovers from scoring panics before forwarding. A stopped reverse proxy cannot serve requests. The Nginx example uses the origin as a backup on connection errors or timeouts; test failover in staging. Keep the origin's own security controls active. Do not enable retries of non-idempotent submissions. For maintenance, switch the edge to the origin before stopping the shield.
 
-Set `allowlist: ["192.0.2.10/32"]` with your own IP range. For a temporary owner bypass on the HTTPS proxy, configure a random `AF_OWNER_KEY` of at least 32 characters, open `/.well-known/af-owner`, enter the key and click **This was me**. The secure cookie lasts 15 minutes. Keep the deployment key private.
+Set `allowlist: ["192.0.2.10/32"]` with your own IP range. For a temporary owner bypass on the HTTPS proxy, configure a random `AF_OWNER_KEY` of at least 32 characters, open `/.well-known/koc-owner`, enter the key and click **This was me**. The secure cookie lasts 15 minutes. Keep the deployment key private.
 
 ## Owner dashboard
 

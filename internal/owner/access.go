@@ -179,7 +179,7 @@ func (a *Access) manage(w http.ResponseWriter, r *http.Request) {
 var page = template.Must(template.New("manage").Parse(`<!doctype html><html lang="tr"><meta charset="utf-8"><title>Koçngar · İstisnalar</title>
 <style>body{background:#10151d;color:#eee;font:17px system-ui;margin:6vw;max-width:720px}input,button{padding:.6em;margin:.3em}a{color:#7eead3}</style>
 <a href="/">Pano</a><h1>Geçici istisnalar</h1>
-{{if .Ticket}}<form method="post" action="{{.Site}}/.well-known/af-owner"><input type="hidden" name="ticket" value="{{.Ticket}}"><button>Bu bendim · 15 dakika atla</button> {{.Site}}</form><p>Bir dakika içinde kullanın. Bu yalnızca bu tarayıcı için geçerlidir.</p>{{end}}
+{{if .Ticket}}<form method="post" action="{{.Site}}/.well-known/koc-owner"><input type="hidden" name="ticket" value="{{.Ticket}}"><button>Bu bendim · 15 dakika atla</button> {{.Site}}</form><p>Bir dakika içinde kullanın. Bu yalnızca bu tarayıcı için geçerlidir.</p>{{end}}
 <p>Bir IP adresine 15 dakika izin verin. Bu adresi paylaşan herkes puanlamayı atlar. Tarayıcı atlamasını tercih edin. Yeniden başlatma geçici adresleri temizler. Kalıcı CIDR'ler yapılandırmanızda kalır.</p>
 <form method="post"><label>İstemci IP <input required name="ip"></label><button name="action" value="allow">15 dk izin ver</button></form>
 {{range $ip,$until:=.Rows}}<form method="post">{{$ip}} · {{$until}} tarihine kadar <input type="hidden" name="ip" value="{{$ip}}"><button name="action" value="remove">İptal et</button></form>{{else}}<p>Geçici adres yok.</p>{{end}}</html>`))

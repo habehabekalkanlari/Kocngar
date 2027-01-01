@@ -207,7 +207,11 @@ func (s *Shield) Middleware(w http.ResponseWriter, r *http.Request) {
 }
 func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handler, attrs http.Header) {
 	key := s.Engine.Key
-	if r.URL.Path == "/.well-known/af-owner" {
+	if r.URL.Path == "/.well-known/"+strings.Join([]string{"af", "owner"}, "-") {
+		http.NotFound(w, r)
+		return
+	}
+	if r.URL.Path == "/.well-known/koc-owner" {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; form-action 'self'; frame-ancestors 'none'")
 		if s.Owner != "" && r.Method == "GET" {

@@ -167,7 +167,7 @@ trusted_proxies: []
 - **Binary:** append `-config config.yaml` to the start command.
 - **Compose:** put `AF_CONFIG=./config.yaml` in `.env` and run `docker compose up -d --force-recreate`. Compose supplies the origin and dashboard through environment variables. `UPSTREAM` overrides `AF_UPSTREAM`, then YAML. `AF_DASHBOARD` overrides `dashboard`.
 - **Observe (default):** forward valid application requests and record scores. **Challenge:** return a retry response at the first threshold. **Decoy:** enable all four states below.
-- **Allowlist:** use narrow CIDRs for approved probes. **Owner access:** set `AF_OWNER_KEY` to a random secret of at least 32 characters, then visit `/.well-known/af-owner` over HTTPS for a 15-minute bypass.
+- **Allowlist:** use narrow CIDRs for approved probes. **Owner access:** set `AF_OWNER_KEY` to a random secret of at least 32 characters, then visit `/.well-known/koc-owner` over HTTPS for a 15-minute bypass.
 - **Offline:** leave alerts empty and the optional top-level `llm.enabled` off. Set `tarpit_max_seconds: 0` to disable intentional delays. The legacy `decoy.llm` flag stays `false`.
 
 ### Containment and site tuning
