@@ -10,7 +10,6 @@ Detect. Isolate. Deceive. Learn. Protect.
 
 **They came to hunt. They got trapped.**
 
-![Koçngar: an autonomous attack agent trapped in a red laser cage. Detect. Deceive. Burn.](docs/banner.jpg)
 
 An HTTP reverse proxy for site owners who want to spot automated reconnaissance, divert suspicious sessions into a synthetic application, and see what happened next. Built as a contribution to the global cybersecurity community, free for every organization.
 
