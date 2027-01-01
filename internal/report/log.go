@@ -20,13 +20,16 @@ import (
 	"time"
 
 	"github.com/saenel/ArtexFight/internal/decoy"
+	"github.com/saenel/ArtexFight/internal/intel"
 	"github.com/saenel/ArtexFight/internal/outbound"
+	"github.com/saenel/ArtexFight/signatures"
 )
 
 type Event struct {
 	decoy.View
 	At               time.Time
 	Method, PathHash string
+	Path             string `json:",omitempty"`
 	BodyHash         string `json:",omitempty"`
 	Status           int
 	WaitMS           int64
@@ -45,6 +48,7 @@ type Log struct {
 	urgent, normal chan notification
 	alertMu        sync.Mutex
 	summary        atomic.Value // func(string) string
+	rules          atomic.Pointer[intel.Rules]
 	Dropped        atomic.Uint64
 	alerts         Alerts
 	workers        sync.WaitGroup
@@ -54,6 +58,9 @@ type Log struct {
 
 func Open(dir string, a Alerts) *Log {
 	l := &Log{Dir: dir, Queue: make(chan Event, 8192), urgent: make(chan notification, 128), normal: make(chan notification, 128), alerts: a}
+	if rules, err := intel.Load(signatures.Files); err == nil {
+		l.rules.Store(&rules)
+	}
 	l.done = make(chan struct{})
 	if a != (Alerts{}) {
 		l.workers.Add(2)
@@ -67,6 +74,11 @@ func Open(dir string, a Alerts) *Log {
 // SetSummary installs a concurrency-safe, cache-only lookup. Pass nil to disable it.
 func (l *Log) SetSummary(fn func(id string) string) {
 	l.summary.Store(fn)
+}
+
+// SetSignatures selects the rule set used for read-only signature suggestions.
+func (l *Log) SetSignatures(rules intel.Rules) {
+	l.rules.Store(&rules)
 }
 
 // BudgetWarning queues a generic notice without creating a campaign or acknowledgment.
@@ -344,9 +356,10 @@ func mail(to string, data []byte) error {
 
 type Totals struct {
 	Phase                                                string
-	Games                                                *GameStats `json:",omitempty"`
-	Evidence                                             []string   `json:",omitempty"`
-	Cluster                                              string     `json:",omitempty"`
+	SignatureDrafts                                      []SignatureDraft `json:",omitempty"`
+	Games                                                *GameStats       `json:",omitempty"`
+	Evidence                                             []string         `json:",omitempty"`
+	Cluster                                              string           `json:",omitempty"`
 	ShadowWrites                                         int
 	ShadowCategories                                     map[string]int `json:",omitempty"`
 	AISummary                                            string         `json:",omitempty"`
@@ -392,6 +405,8 @@ func (l *Log) Read(id string) (Summary, []Event) {
 	now := time.Now().UTC()
 	cutoff := now.Add(-7 * 24 * time.Hour)
 	times := make(map[string]*timing)
+	rules := l.rules.Load()
+	suggestEvents := make(map[string][]Event)
 	for i := 7; i >= 0; i-- {
 		base := filepath.Join(l.Dir, now.AddDate(0, 0, -i).Format(time.DateOnly))
 		// Files are ordered by decision day, but lines are in completion order.
@@ -405,6 +420,11 @@ func (l *Log) Read(id string) (Summary, []Event) {
 			e.Phase = normalizePhase(e.Phase)
 			if id != "" {
 				events = append(events, e.Event)
+			}
+			if rules != nil && e.ID != "" && e.Path != "" {
+				slim := Event{At: e.At, Path: e.Path, Phase: e.Phase}
+				slim.ID, slim.Signals = e.ID, e.Signals
+				suggestEvents[e.ID] = append(suggestEvents[e.ID], slim)
 			}
 			for _, sig := range e.Signals {
 				s.Signals[sig]++
@@ -501,6 +521,13 @@ func (l *Log) Read(id string) (Summary, []Event) {
 	for k, t := range s.Campaigns {
 		if t.Diverted == 0 && t.Canaries == 0 && t.ShadowWrites == 0 && t.Games == nil {
 			delete(s.Campaigns, k)
+		}
+	}
+	if rules != nil {
+		for cid, t := range s.Campaigns {
+			if campaignEvents := suggestEvents[cid]; len(campaignEvents) > 0 {
+				t.SignatureDrafts = SuggestSignatures(campaignEvents, *rules)
+			}
 		}
 	}
 	if t := s.Campaigns[id]; id != "" && t != nil {
@@ -607,6 +634,12 @@ func Describe(w io.Writer, s Summary, events []Event) {
 			ShadowWrites: t.ShadowWrites, ShadowCategories: t.ShadowCategories, Games: t.Games,
 		})
 		fmt.Fprintf(w, "Faz: %s\n", normalizePhase(t.Phase))
+		if len(t.SignatureDrafts) > 0 {
+			fmt.Fprintln(w, "İmza önerileri:")
+			for _, draft := range t.SignatureDrafts {
+				fmt.Fprintln(w, draft.YAML)
+			}
+		}
 		if ms := t.FirstSignalToAlertAckMS; ms != nil {
 			fmt.Fprintf(w, "İlk sinyalden uyarı aktarımı onayına: %s. Bu, insan tarafından alındığını doğrulamaz.\n", time.Duration(*ms)*time.Millisecond)
 		} else if t.AlertsConfigured {

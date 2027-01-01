@@ -202,6 +202,9 @@ func pathMatches(path, prefix string) bool {
 	return strings.HasPrefix(rest, "/") || strings.HasPrefix(rest, ".")
 }
 
+// PathMatches exposes the read-only path matching semantics for analysis.
+func PathMatches(path, prefix string) bool { return pathMatches(path, prefix) }
+
 func Route(p string) string {
 	switch {
 	case strings.HasPrefix(p, "/staging"):

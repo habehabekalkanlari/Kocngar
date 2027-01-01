@@ -109,7 +109,10 @@ details{margin-top:10px}
 details summary{cursor:pointer;color:#51e7b1}
 .timeline-body,.game-body{margin-top:8px;font-size:13px;color:#95b7c8;max-height:260px;overflow:auto}
 .timeline-body div{padding:2px 0;border-bottom:1px solid #27404e}
-details pre{white-space:pre-wrap;margin:8px 0 0;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#95b7c8}
+details pre,.suggestions pre{white-space:pre-wrap;margin:8px 0 0;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#95b7c8}
+.suggestions{margin-top:12px}
+.suggestions h4{margin:0 0 8px;font-size:14px;color:#def2ed}
+.suggestions pre{padding:10px;border:1px solid #27404e;border-radius:8px;background:#09141c;overflow:auto}
 footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;color:#95b7c8;font-size:12px}
 footer button{font:inherit;background:#10212c;color:#def2ed;border:1px solid #27404e;border-radius:6px;padding:2px 6px;cursor:pointer}
 [hidden]{display:none}
@@ -147,13 +150,14 @@ footer button{font:inherit;background:#10212c;color:#def2ed;border:1px solid #27
 </div>
 <template id=timeline-template><details class=timeline><summary>Zaman çizelgesi</summary><div class=timeline-body></div></details></template>
 <template id=game-template><details class=game-details><summary>Sonsuz Oyunlar</summary><pre class=game-body></pre></details></template>
+<template id=suggestion-template><section class=suggestions><h4>İmza önerileri</h4><div class=suggestion-list></div></section></template>
 <script>
 const kpiDiverted=document.querySelector('#kpi-diverted'),kpiDivertedSub=document.querySelector('#kpi-diverted-sub')
 const kpiCampaigns=document.querySelector('#kpi-campaigns'),kpiCanaries=document.querySelector('#kpi-canaries'),kpiShadow=document.querySelector('#kpi-shadow')
 const signals=document.querySelector('#signals'),dropped=document.querySelector('#dropped')
 const runtime=document.querySelector('#runtime'),brain=document.querySelector('#brain'),disable=document.querySelector('#disable')
 const campaigns=document.querySelector('#campaigns'),games=document.querySelector('#games'),gamesBody=document.querySelector('#games-body')
-const timelineTemplate=document.querySelector('#timeline-template'),gameTemplate=document.querySelector('#game-template')
+const timelineTemplate=document.querySelector('#timeline-template'),gameTemplate=document.querySelector('#game-template'),suggestionTemplate=document.querySelector('#suggestion-template')
 async function budget(){
  const s=await (await fetch('/llm')).json()
  brain.textContent='İsteğe bağlı LLM: '+s.State+' '+s.Provider+' '+s.Model+' · bugün '+s.Calls+' çağrı · $'+s.SpendUSD.toFixed(4)+' / $'+s.DailyBudgetUSD+' bütçe'
@@ -240,6 +244,14 @@ function campaignCard(id,t){
  if(t.FirstSignalToAlertAckMS!=null)line('p','İlk sinyalden uyarı aktarımı onayına: '+duration(t.FirstSignalToAlertAckMS))
  else if(t.AlertsConfigured)line('p','Uyarı aktarımı onayı kaydedilmedi.')
  a.append(timelineDetails(id))
+ if(t.SignatureDrafts&&t.SignatureDrafts.length){
+  const s=suggestionTemplate.content.firstElementChild.cloneNode(true)
+  for(const d of t.SignatureDrafts){
+   const pre=document.createElement('pre');pre.textContent=d.YAML||''
+   s.querySelector('.suggestion-list').append(pre)
+  }
+  a.append(s)
+ }
  if(t.Games){
   const g=gameTemplate.content.firstElementChild.cloneNode(true)
   g.querySelector('.game-body').textContent=gameDetails(t.Games)

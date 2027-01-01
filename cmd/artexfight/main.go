@@ -187,6 +187,7 @@ func main() {
 		c.Mode = "observe"
 	}
 	l := report.Open("data", c.Alerts)
+	l.SetSignatures(rules)
 	feedback, err := edge.New(c.Edge)
 	if err != nil {
 		log.Print("edge feedback unavailable; continuing locally")
