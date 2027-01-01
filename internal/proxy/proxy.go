@@ -289,7 +289,8 @@ func (s *Shield) handle(w http.ResponseWriter, r *http.Request, pass http.Handle
 	if d.State == "observe" {
 		s.Engine.Admit(&d, method)
 	}
-	ev := report.Event{View: decoy.View{Decision: d, Page: page, Post: method == "POST", Head: method == "HEAD"}, Method: method, At: time.Now().UTC(), PathHash: engine.Hash(key, r.URL.Path), Path: r.URL.Path, Phase: report.Phase(r.URL.Path, d.Signals)}
+	agent, agentScore, _ := report.Fingerprint(r.UserAgent(), r.Header)
+	ev := report.Event{View: decoy.View{Decision: d, Page: page, Post: method == "POST", Head: method == "HEAD"}, Method: method, At: time.Now().UTC(), PathHash: engine.Hash(key, r.URL.Path), Path: r.URL.Path, Phase: report.Phase(r.URL.Path, d.Signals), Agent: agent, AgentScore: agentScore}
 	rw := &recorder{ResponseWriter: w, code: 200, private: d.State != "observe" || bypass || strip || d.Score > 0 && s.Engine.Mode != "observe"}
 	defer func() {
 		ev.Status = rw.code

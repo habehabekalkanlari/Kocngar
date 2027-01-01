@@ -34,6 +34,8 @@ type Event struct {
 	Status           int
 	WaitMS           int64
 	Phase            string
+	Agent            string `json:",omitempty"`
+	AgentScore       int    `json:",omitempty"`
 }
 type Alerts struct{ Webhook, Email, Telegram string }
 type notification struct {
@@ -356,6 +358,8 @@ func mail(to string, data []byte) error {
 
 type Totals struct {
 	Phase                                                string
+	Agent                                                string           `json:",omitempty"`
+	AgentScore                                           int              `json:",omitempty"`
 	SignatureDrafts                                      []SignatureDraft `json:",omitempty"`
 	Games                                                *GameStats       `json:",omitempty"`
 	Evidence                                             []string         `json:",omitempty"`
@@ -445,6 +449,9 @@ func (l *Log) Read(id string) (Summary, []Event) {
 			t.AlertsConfigured = t.AlertsConfigured || e.AlertsConfigured
 			if phaseRank(e.Phase) > phaseRank(t.Phase) {
 				t.Phase = e.Phase
+			}
+			if e.Agent != "" && e.AgentScore > t.AgentScore {
+				t.Agent, t.AgentScore = e.Agent, e.AgentScore
 			}
 			t.Requests++
 			if e.Game != nil {
@@ -642,6 +649,9 @@ func Describe(w io.Writer, s Summary, events []Event) {
 			ShadowWrites: t.ShadowWrites, ShadowCategories: t.ShadowCategories, Games: t.Games,
 		})
 		fmt.Fprintf(w, "Faz: %s\n", normalizePhase(t.Phase))
+		if t.Agent != "" && t.AgentScore >= 50 {
+			fmt.Fprintf(w, "Muhtemel ajan: %s (%%%d)\n", t.Agent, t.AgentScore)
+		}
 		if len(t.SignatureDrafts) > 0 {
 			fmt.Fprintln(w, "İmza önerileri:")
 			for _, draft := range t.SignatureDrafts {
