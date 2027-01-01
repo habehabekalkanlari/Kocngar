@@ -113,6 +113,8 @@ details pre,.suggestions pre{white-space:pre-wrap;margin:8px 0 0;font:12px/1.45 
 .suggestions{margin-top:12px}
 .suggestions h4{margin:0 0 8px;font-size:14px;color:#def2ed}
 .suggestions pre{padding:10px;border:1px solid #27404e;border-radius:8px;background:#09141c;overflow:auto}
+.coverage-body{margin-top:8px;font-size:13px;color:#95b7c8}
+.coverage-body div{padding:3px 0;border-bottom:1px solid #27404e}
 footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;color:#95b7c8;font-size:12px}
 footer button{font:inherit;background:#10212c;color:#def2ed;border:1px solid #27404e;border-radius:6px;padding:2px 6px;cursor:pointer}
 [hidden]{display:none}
@@ -146,6 +148,9 @@ footer button{font:inherit;background:#10212c;color:#def2ed;border:1px solid #27
 <section class="card section">
   <details id=games hidden><summary>Sonsuz Oyunlar</summary><pre id=games-body></pre></details>
 </section>
+<section class="card section" aria-labelledby=coverage-title>
+  <details id=coverage><summary id=coverage-title>Kapsama</summary><div id=coverage-body class=coverage-body><p class=muted>yükleniyor…</p></div></details>
+</section>
 <footer><span id=runtime></span><span aria-hidden=true> · </span><span id=brain></span><button hidden id=disable>LLM'i devre dışı bırak</button></footer>
 </div>
 <template id=timeline-template><details class=timeline><summary>Zaman çizelgesi</summary><div class=timeline-body></div></details></template>
@@ -156,7 +161,7 @@ const kpiDiverted=document.querySelector('#kpi-diverted'),kpiDivertedSub=documen
 const kpiCampaigns=document.querySelector('#kpi-campaigns'),kpiCanaries=document.querySelector('#kpi-canaries'),kpiShadow=document.querySelector('#kpi-shadow')
 const signals=document.querySelector('#signals'),dropped=document.querySelector('#dropped')
 const runtime=document.querySelector('#runtime'),brain=document.querySelector('#brain'),disable=document.querySelector('#disable')
-const campaigns=document.querySelector('#campaigns'),games=document.querySelector('#games'),gamesBody=document.querySelector('#games-body')
+const campaigns=document.querySelector('#campaigns'),games=document.querySelector('#games'),gamesBody=document.querySelector('#games-body'),coverageBody=document.querySelector('#coverage-body')
 const timelineTemplate=document.querySelector('#timeline-template'),gameTemplate=document.querySelector('#game-template'),suggestionTemplate=document.querySelector('#suggestion-template')
 async function budget(){
  const s=await (await fetch('/llm')).json()
@@ -191,6 +196,28 @@ function gameDetails(g){
   ' · İlkten sona süre: '+duration(t.SpanMS)+' · Toplam bekleme: '+duration(t.WaitMS)+
   '\nGözlenen araçlar: '+labels(t.Tools)+' · Sonuçlar: '+labels(t.Outcomes)+(t.Stops?' · Bütçe durmaları: '+labels(t.Stops):'')
  return ['Sonsuz Oyunlar: '+row(g),...Object.entries(g.ByKind).sort().map(([kind,t])=>kind+': '+row(t))].join('\n\n')
+}
+function coverageRow(label,value){
+ const row=document.createElement('div')
+ const b=document.createElement('b');b.textContent=label+': '
+ row.append(b,document.createTextNode(value))
+ coverageBody.append(row)
+}
+function renderCoverage(c){
+ coverageBody.replaceChildren()
+ if(!c||!c.HasData){const p=document.createElement('p');p.className='muted';p.textContent='Henüz veri yok';coverageBody.append(p);return}
+ const dead=c.DeadSignatures||[]
+ coverageRow('Hiç ateşlenmeyenler',dead.length?dead.join(', '):'yok')
+ const top=(c.TopSignatures||[]).map(x=>x.Name+' ('+x.Count+')')
+ coverageRow('En çok ateşlenenler',top.length?top.join(', '):'yok')
+ const paths=(c.UnmatchedPaths||[]).map(x=>x.Path+' ('+x.Count+')')
+ coverageRow('İmzasız yakalananlar',paths.length?paths.join(', '):'yok')
+ let detection='yok'
+ if(c.DetectionCount){
+  detection=duration(c.AverageDetectionMS)
+  if(c.SlowestCampaign)detection+=' · En yavaş kampanya: '+c.SlowestCampaign+' ('+duration(c.SlowestDetectionMS)+')'
+ }
+ coverageRow('Ortalama tespit süresi',detection)
 }
 function renderSignals(s){
  signals.replaceChildren()
@@ -279,6 +306,7 @@ kpiCampaigns.textContent=Object.keys(s.Campaigns||{}).length
 kpiCanaries.textContent=s.Overview.Canaries
 kpiShadow.textContent=s.Overview.ShadowWrites
 renderSignals(s)
+renderCoverage(s.Coverage)
 games.hidden=!s.Overview.Games&&!cfg.endless_games
 gamesBody.textContent=s.Overview.Games?gameDetails(s.Overview.Games):'Sonsuz Oyunlar: kayıtlı etkinlik yok.'
 campaigns.replaceChildren()

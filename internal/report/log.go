@@ -397,16 +397,18 @@ type Summary struct {
 	Signals   map[string]int
 	WaitMS    int64
 	Dropped   uint64
+	Coverage  CoverageReport
 }
 
 func (l *Log) Read(id string) (Summary, []Event) {
-	s := Summary{map[string]*Totals{}, map[string]int{}, 0, l.Dropped.Load()}
+	s := Summary{Campaigns: map[string]*Totals{}, Signals: map[string]int{}, Dropped: l.Dropped.Load()}
 	events := []Event{}
 	now := time.Now().UTC()
 	cutoff := now.Add(-7 * 24 * time.Hour)
 	times := make(map[string]*timing)
 	rules := l.rules.Load()
 	suggestEvents := make(map[string][]Event)
+	var coverageEvents []Event
 	for i := 7; i >= 0; i-- {
 		base := filepath.Join(l.Dir, now.AddDate(0, 0, -i).Format(time.DateOnly))
 		// Files are ordered by decision day, but lines are in completion order.
@@ -421,9 +423,10 @@ func (l *Log) Read(id string) (Summary, []Event) {
 			if id != "" {
 				events = append(events, e.Event)
 			}
+			slim := Event{At: e.At, Path: e.Path, Phase: e.Phase}
+			slim.ID, slim.Signals = e.ID, e.Signals
+			coverageEvents = append(coverageEvents, slim)
 			if rules != nil && e.ID != "" && e.Path != "" {
-				slim := Event{At: e.At, Path: e.Path, Phase: e.Phase}
-				slim.ID, slim.Signals = e.ID, e.Signals
 				suggestEvents[e.ID] = append(suggestEvents[e.ID], slim)
 			}
 			for _, sig := range e.Signals {
@@ -530,6 +533,11 @@ func (l *Log) Read(id string) (Summary, []Event) {
 			}
 		}
 	}
+	var coverageRules intel.Rules
+	if rules != nil {
+		coverageRules = *rules
+	}
+	s.Coverage = ComputeCoverage(coverageRules, coverageEvents)
 	if t := s.Campaigns[id]; id != "" && t != nil {
 		if lookup, _ := l.summary.Load().(func(string) string); lookup != nil {
 			t.AISummary = strings.TrimSpace(lookup(id))
